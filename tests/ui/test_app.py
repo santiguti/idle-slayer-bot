@@ -121,6 +121,17 @@ def test_no_support_button_without_a_donation_page(window, monkeypatch) -> None:
     assert window().support_button is None
 
 
+def test_the_dashboard_buttons_keep_their_width(window) -> None:
+    # Seen 2026-11-29 on Windows (1060x700): "Buy now" showed as "Buy nc", and "Comprar ahora" as a sliver. Pack
+    # gives out room in packing order, and the status text beside the buttons, packed first, took it.
+    app = window()
+    head = app.state_label.master.master
+    slaves = head.pack_slaves()
+
+    assert app.buy_button.master is app.start_button.master  # one column, Buy now under Start
+    assert slaves.index(app.start_button.master) < slaves.index(app.state_label.master)  # room for it first
+
+
 def test_the_dashboard_says_what_the_bot_is_doing(window, tmp_path, monkeypatch) -> None:
     app = window()
     monkeypatch.setattr(app.bot, "running", lambda: True)

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Idle Runner: Idle Slayer bot and auto clicker for Linux and Windows</title>
-<meta name="description" content="A free, open-source Idle Slayer bot for Linux and Windows. It plays while you're AFK: jumps, buys upgrades, plays the minigames and ascends by reading the screen. It never touches the game's memory or files.">
+<title>Idle Slayer Bot: a free Idle Slayer bot and auto clicker for Windows and Linux</title>
+<meta name="description" content="A free, open-source Idle Slayer bot for Windows and Linux. It plays while you're AFK: jumps, buys upgrades, plays the minigames and ascends by reading the screen. It never touches the game's memory or files.">
 <meta name="google-site-verification" content="YlcsuqXLsw6tF97Dkd7N-m231zilA92sx6ydpRYDbY8">
 <link rel="canonical" href="https://santiguti.github.io/idle-slayer-bot/">
 <link rel="alternate" hreflang="en" href="https://santiguti.github.io/idle-slayer-bot/">
@@ -21,10 +21,14 @@
     if ((picked || preferred) === "es") location.replace("es/" + location.hash);
   })();
 </script>
-<meta property="og:title" content="Idle Runner: Idle Slayer bot for Linux and Windows">
-<meta property="og:description" content="Plays Idle Slayer for you on Linux and Windows. Free and open source.">
-<meta property="og:image" content="https://santiguti.github.io/idle-slayer-bot/images/banner.png">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Crect width='8' height='8' fill='%23f5c542'/%3E%3Crect x='2' y='2' width='4' height='4' fill='%23ffe28a'/%3E%3C/svg%3E">
+<meta property="og:title" content="Idle Slayer Bot: an Idle Slayer bot for Windows and Linux">
+<meta property="og:description" content="Plays Idle Slayer for you on Windows and Linux. Free and open source.">
+<meta property="og:image" content="https://santiguti.github.io/idle-slayer-bot/images/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
+<link rel="apple-touch-icon" href="images/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
@@ -33,11 +37,10 @@
 <body>
 
 <header class="sky">
-  <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
   <div class="hero">
     <p class="lang"><strong aria-current="page">English</strong> · <a href="es/" hreflang="es" lang="es" data-lang="es">Español</a></p>
-    <h1>Idle Runner</h1>
-    <p class="lede">An Idle Slayer bot for Linux and Windows. It plays for you while you're AFK, by looking at the screen and pressing keys.</p>
+    <div class="title"><img class="mark" src="images/icon-192.png" width="192" height="192" alt=""><h1>Idle Slayer Bot</h1></div>
+    <p class="lede">An Idle Slayer bot for Windows and Linux. It plays for you while you're AFK, by looking at the screen and pressing keys.</p>
     <div class="download">
       <a class="btn" id="primary" href="https://github.com/santiguti/idle-slayer-bot/releases">Download for Linux</a>
       <a class="alt" id="secondary" href="https://github.com/santiguti/idle-slayer-bot/releases">or for Windows</a>
@@ -50,7 +53,7 @@
 <main class="wrap">
   <div class="shot">
     <img src="images/ui-dashboard.png" width="1060" height="700"
-         alt="The Idle Runner window while the bot runs: this run's purchases, ascensions and latest events">
+         alt="The Idle Slayer Bot window while the bot runs: this run's purchases, ascensions and latest events">
     <p>Press Start, click on the game, and leave it. Switch to another window to pause it, click the game to resume.</p>
   </div>
 
@@ -65,7 +68,7 @@
       <div><dt>Rages</dt><dd>Uses rage at Megahordes, optionally only with Soul Bonus.</dd></div>
       <div><dt>Plays minigames</dt><dd>Chest hunts, Bonus Stages 2 and 3, Ascending Heights and the Victor boss fight.</dd></div>
       <div><dt>Ascends</dt><dd>When the "+X% CpS bonus" reaches 20%, or every 30 minutes at the latest. You can change both, or turn it off.</dd></div>
-      <div><dt>Spends SP, if you want</dt><dd>Buys Ascension Tree nodes in your order after every ascension.</dd></div>
+      <div><dt>Spends SP, if you want</dt><dd>Buys Ascension Tree nodes in the wiki's order, or yours, after every ascension.</dd></div>
     </dl>
 
     <div class="gallery">
@@ -110,8 +113,8 @@
         <h3>Linux</h3>
         <ol>
           <li>Download the <code>linux-x64.tar.gz</code> and extract it.</li>
-          <li>Run <code>./install.sh</code> in the <code>IdleRunner</code> folder. It adds Idle Runner to your app menu.</li>
-          <li>Open Idle Runner and press Start.</li>
+          <li>Run <code>./install.sh</code> in the <code>IdleSlayerBot</code> folder. It adds Idle Slayer Bot to your app menu.</li>
+          <li>Open Idle Slayer Bot and press Start.</li>
         </ol>
         <p class="note">Ubuntu 22.04, Fedora 36 or newer, with the Steam version of the game for Linux.</p>
       </div>
@@ -119,17 +122,18 @@
         <h3>Windows</h3>
         <ol>
           <li>Download the <code>windows-x64.zip</code> and unzip it.</li>
-          <li>Double-click <code>IdleRunner.exe</code> and press Start.</li>
+          <li>Double-click <code>IdleSlayerBot.exe</code> and press Start.</li>
         </ol>
         <p class="note">The app isn't code-signed, so Windows may say it protected your PC. Choose <em>More info</em>, then <em>Run anyway</em>.</p>
       </div>
     </div>
+    <p class="note"><strong>Coming from Idle Runner?</strong> It's the same bot with a new name. On Windows, copy <code>config.toml</code> and <code>state.json</code> from your old <code>IdleRunner</code> folder into the new one before the first start; on Linux, the new <code>install.sh</code> moves them for you.</p>
     <p class="note">Something not working? <a href="https://github.com/santiguti/idle-slayer-bot#readme">The README</a> has the troubleshooting tips, and you can <a href="https://github.com/santiguti/idle-slayer-bot/issues/new/choose">report a problem</a>.</p>
   </section>
 
   <footer>
-    <p class="support">Idle Runner is free. If it saves you some clicks, you can <a href="https://ko-fi.com/santiguti">buy me a coffee on Ko-fi</a>.</p>
-    <p><a href="https://github.com/santiguti/idle-slayer-bot">Source code on GitHub</a>, under the MIT license. It started as a Linux port of Devil4ngle's <a href="https://github.com/Devil4ngle/Idle_Slayer_Script">Idle Runner</a> AutoIt script.</p>
+    <p class="support">Idle Slayer Bot is free. If it saves you some clicks, you can <a href="https://ko-fi.com/santiguti">buy me a coffee on Ko-fi</a>.</p>
+    <p><a href="https://github.com/santiguti/idle-slayer-bot">Source code on GitHub</a>, under the MIT license. It started as a Linux port of Devil4ngle's <a href="https://github.com/Devil4ngle/Idle_Slayer_Script">Idle Runner</a> AutoIt script, and kept that name until version 3.0.0.</p>
     <p>Idle Slayer is made by Pablo Leban. This project isn't affiliated with or endorsed by the game or its developer. Use it at your own risk.</p>
   </footer>
 </main>

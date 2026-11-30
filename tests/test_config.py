@@ -1,10 +1,11 @@
+import json
 from dataclasses import fields
 from pathlib import Path
 
 import pytest
 
 from idle_runner.config import SECTIONS, Settings, dump_settings, load_settings
-from idle_runner.tree_nodes import RECOMMENDED_ORDER
+from idle_runner.tree_nodes import RECOMMENDED_ORDER, V2_RECOMMENDED_ORDER
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "config.example.toml"
 
@@ -123,6 +124,36 @@ V1_CONFIG = ("[game]\nwindow_name = \"Idle Slayer\"\n[general]\nauto_buy_tree = 
 
 def test_v1_config_loads_with_the_recommended_order(tmp_path) -> None:
     assert load_settings(write(tmp_path, V1_CONFIG)).tree_order == RECOMMENDED_ORDER
+
+
+def tree_order_toml(names: tuple[str, ...]) -> str:
+    """A [tree] section as the window of v1.5.0-v2.7.0 saved it."""
+    return "[tree]\ntree_order = [\n" + "".join(f"    {json.dumps(name)},\n" for name in names) + "]\n"
+
+
+def test_the_order_v2_saved_reads_as_the_recommended_one(tmp_path) -> None:
+    # Every v2 window wrote its recommended order (114 nodes, from Village Key) into config.toml whenever it saved:
+    # kept, it would hide the wiki's order from everyone who ever saved a setting (Santi's Windows config,
+    # 2026-11-29).
+    assert load_settings(write(tmp_path, tree_order_toml(V2_RECOMMENDED_ORDER))).tree_order == RECOMMENDED_ORDER
+
+
+def test_the_order_v1_5_saved_reads_as_the_recommended_one(tmp_path) -> None:
+    v1_5 = tuple(name for name in V2_RECOMMENDED_ORDER if name != "Map")  # v2.0.0 added Map
+    assert load_settings(write(tmp_path, tree_order_toml(v1_5))).tree_order == RECOMMENDED_ORDER
+
+
+def test_an_old_order_the_user_changed_is_kept(tmp_path) -> None:
+    changed = V2_RECOMMENDED_ORDER[1:]  # Village Key taken out
+    assert load_settings(write(tmp_path, tree_order_toml(changed))).tree_order == changed
+
+
+def test_the_v2_order_is_the_one_v2_shipped() -> None:
+    # v2.0.0-v2.7.0's RECOMMENDED_ORDER (git history): 114 nodes, Map 38th.
+    assert len(V2_RECOMMENDED_ORDER) == 114 and len(set(V2_RECOMMENDED_ORDER)) == 114
+    assert V2_RECOMMENDED_ORDER[:3] == ("Village Key", "Idle Earrings I", "Idle Earrings II")
+    assert V2_RECOMMENDED_ORDER[37] == "Map" and V2_RECOMMENDED_ORDER[-1] == "Ultra Ascension"
+    assert set(V2_RECOMMENDED_ORDER) <= set(RECOMMENDED_ORDER)  # every name still loads
 
 
 def test_custom_tree_order_round_trips(tmp_path) -> None:

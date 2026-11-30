@@ -199,5 +199,30 @@ NODES: dict[str, Node] = {
     "Ultra Ascension": Node((450, 392), 2_000_000),
 }
 RECOMMENDED_ORDER: tuple[str, ...] = tuple(NODES)
+# The recommended order of v2.0.0-v2.7.0 (v1.5.0's lacked "Map"). Those windows wrote it into config.toml whenever
+# they saved, so config.load_settings reads either one as "not set" and RECOMMENDED_ORDER applies (2026-11-29).
+V2_RECOMMENDED_ORDER: tuple[str, ...] = (
+    "Village Key", "Idle Earrings I", "Idle Earrings II", "Blessing of Cronus", "Portals", "Green Ore", "Pink Ore",
+    "Soul Gem", "Ancient Quests", "Hot Desert", "Portal Traveler", "Legendary Belt", "Sacred Book of Projectiles",
+    "Stability", "Triple Shot", "Orange Ore", "Yellow Ore", "Dangerous While Alone", "Bullet Time",
+    "Doesn't Matter to Me", "Soul Slash", "Axe Edge", "Minions", "Money Laundering", "Purple Ore", "Cheap Darkness",
+    "Dagger Edge", "Stocks Buyer", "Every Day Counts", "Idle Earrings III", "Idle Earrings IV",
+    "Idle Earrings of Death", "Bring Hell", "Mystic Valley", "Enchanted Arrows", "Dark Wand", "Dark Wizard", "Map",
+    "Ethereal Wand", "Dual Randomness", "Coins In The Box", "Royalties", "Lunar Idle Earrings",
+    "Solar Idle Earrings", "Book of Efficiency I", "Silver Money Amulet", "Golden Money Amulet", "Soul Reaper II",
+    "Soul Amulet", "Rock And Stone", "Embrace The Fear", "Skeleton", "Safety First", "Chest Hunt Saver",
+    "Sword Edge II", "Shinies", "Golden Invasion", "Saved", "Book of Efficiency II", "Bonus Stage 2", "Doomed",
+    "Permanent Supply Boxes", "King of The Sea", "ASHPD", "Wall Breaker", "Tornado of Souls", "Gemstone Rush",
+    "Bag", "Terra Idle Earrings", "Roll The Dice", "Premium Time", "Knight Services", "High Alchemy",
+    "Blue Sparkle", "Factory", "Human After All", "Protect", "Oblivion Idle Earrings", "Boost Blood",
+    "Augmented Boost Kill", "Super Chest Souls", "Soul Silver", "Muscle Memory", "Book of Efficiency III",
+    "Idle Earrings of Unity", "Mega Horde", "Blessing of Kratos", "Divinities", "Critical Culling",
+    "Bonus Rewards+", "Mega Chest Souls", "Book of Efficiency IV", "Inner Power", "3 Rows", "Critical Training",
+    "Critical Practice", "Critical Study", "Perfect Prestige", "Rage Mode", "Already Enraged", "Outrage", "Fury",
+    "Gala's Bone", "Climbing Boots", "Book of Efficiency V", "Giant Horde", "Careful Slayer", "Master Chest Souls",
+    "Advanced Cooking", "Ramen", "Stew", "Bonus Sphere Control", "Astral Slayer", "Ultra Ascension",
+)
+PREVIOUS_ORDERS: tuple[tuple[str, ...], ...] = (
+    V2_RECOMMENDED_ORDER, tuple(name for name in V2_RECOMMENDED_ORDER if name != "Map"))
 # Not located yet: Land Lord, Astral Sword, Astral Blessing and Daily Silver Bonus, Astral upgrades that only show
 # once Astral Slayer (500 M SP) is bought (wiki, Ultra Ascension page), and the later sections' other nodes.

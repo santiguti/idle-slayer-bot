@@ -19,13 +19,13 @@ jobs:
         include:
           - os: windows-latest
             platform: windows-x64
-            exe: IdleRunner.exe
+            exe: IdleSlayerBot.exe
             readme: packaging/README.txt
             pyi_flags: --windowed
           # Not ubuntu-latest: the oldest glibc (2.35) lets the binary run on more distros.
           - os: ubuntu-22.04
             platform: linux-x64
-            exe: IdleRunner
+            exe: IdleSlayerBot
             readme: packaging/README-linux.txt
             pyi_flags: ""
     runs-on: ${{ matrix.os }}
@@ -36,22 +36,22 @@ jobs:
           python-version: "3.12"
       - run: pip install -e ".[build]"
 
-      # --onedir: a zip of a folder trips fewer antivirus heuristics than --onefile. Pillow turns the PNG icon
-      # into an .ico. --paths: the analysis can't see the package through the editable install, and the exe
-      # would die on "No module named idle_runner.__main__".
+      # --onedir: a zip of a folder trips fewer antivirus heuristics than --onefile. icon.ico is drawn by
+      # packaging/make_icons.py, crisp at every size. --paths: the analysis can't see the package through the
+      # editable install, and the exe would die on "No module named idle_runner.__main__".
       - name: Build the executable
         shell: bash
         run: >
-          pyinstaller --noconfirm ${{ matrix.pyi_flags }} --onedir --name IdleRunner
-          --icon idle_runner/ui/assets/icon.png --collect-data idle_runner --paths .
+          pyinstaller --noconfirm ${{ matrix.pyi_flags }} --onedir --name IdleSlayerBot
+          --icon idle_runner/ui/assets/icon.ico --collect-data idle_runner --paths .
           packaging/entry.py
 
       - name: Copy the files that ship next to the executable
         shell: bash
         run: |
-          cp config.example.toml LICENSE dist/IdleRunner/
-          cp "${{ matrix.readme }}" dist/IdleRunner/README.txt
-          if [ "$RUNNER_OS" = "Linux" ]; then cp packaging/install.sh dist/IdleRunner/; fi
+          cp config.example.toml LICENSE dist/IdleSlayerBot/
+          cp "${{ matrix.readme }}" dist/IdleSlayerBot/README.txt
+          if [ "$RUNNER_OS" = "Linux" ]; then cp packaging/install.sh dist/IdleSlayerBot/; fi
 
       # The window starts the bot as a child process of this same executable, so the frozen build must run
       # both commands with its stdout and stderr piped. On a tag it must also report the tag's version.
@@ -60,11 +60,11 @@ jobs:
         run: |
           import os
           import subprocess
-          exe = "dist/IdleRunner/" + "${{ matrix.exe }}"
+          exe = "dist/IdleSlayerBot/" + "${{ matrix.exe }}"
           r = subprocess.run([exe, "--version"], capture_output=True, text=True, timeout=60)
-          assert "Idle Runner" in r.stdout, r
+          assert "Idle Slayer Bot" in r.stdout, r
           if os.environ["GITHUB_REF_TYPE"] == "tag":
-              assert r.stdout.strip() == "Idle Runner " + os.environ["GITHUB_REF_NAME"][1:], r
+              assert r.stdout.strip() == "Idle Slayer Bot " + os.environ["GITHUB_REF_NAME"][1:], r
           r = subprocess.run([exe, "run", "--config", "missing.toml"], capture_output=True, text=True, timeout=60)
           assert r.returncode == 1 and "not found" in r.stdout + r.stderr, r
 
@@ -72,8 +72,8 @@ jobs:
         if: runner.os == 'Windows'
         shell: bash
         run: |
-          NAME="IdleRunner-${GITHUB_REF_NAME}-${{ matrix.platform }}"
-          (cd dist && python -m zipfile -c "../$NAME.zip" IdleRunner)
+          NAME="IdleSlayerBot-${GITHUB_REF_NAME}-${{ matrix.platform }}"
+          (cd dist && python -m zipfile -c "../$NAME.zip" IdleSlayerBot)
           echo "ASSET=$NAME.zip" >> "$GITHUB_ENV"
 
       # tar, not zip: it keeps the executable bit, which the grep checks on the packed file.
@@ -81,9 +81,9 @@ jobs:
         if: runner.os == 'Linux'
         shell: bash
         run: |
-          NAME="IdleRunner-${GITHUB_REF_NAME}-${{ matrix.platform }}"
-          tar czf "$NAME.tar.gz" -C dist IdleRunner
-          tar tvzf "$NAME.tar.gz" | grep -E '^-rwx.* IdleRunner/IdleRunner$'
+          NAME="IdleSlayerBot-${GITHUB_REF_NAME}-${{ matrix.platform }}"
+          tar czf "$NAME.tar.gz" -C dist IdleSlayerBot
+          tar tvzf "$NAME.tar.gz" | grep -E '^-rwx.* IdleSlayerBot/IdleSlayerBot$'
           echo "ASSET=$NAME.tar.gz" >> "$GITHUB_ENV"
 
       - name: Hash it
@@ -118,6 +118,6 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           files: assets/*
-          name: Idle Runner ${{ github.ref_name }} (Windows + Linux)
+          name: Idle Slayer Bot ${{ github.ref_name }} (Windows + Linux)
           body_path: release-notes.md
           prerelease: ${{ contains(github.ref_name, '-') }}

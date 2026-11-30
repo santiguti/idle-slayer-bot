@@ -1,4 +1,4 @@
-# Idle Runner (Linux) settings. Copy to config.toml and edit.
+# Idle Slayer Bot settings. Copy to config.toml and edit (the window does it for you).
 # Every key is optional: a missing key uses the default shown here.
 
 [game]

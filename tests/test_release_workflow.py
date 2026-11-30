@@ -14,9 +14,16 @@ def test_the_build_extra_has_pyinstaller_and_pillow() -> None:
 
 
 def test_the_files_it_uses_exist() -> None:
-    for name in ("packaging/entry.py", "packaging/README.txt", "packaging/README-linux.txt", "packaging/install.sh","config.example.toml", "LICENSE", "CHANGELOG.md"):
+    for name in ("packaging/entry.py", "packaging/README.txt", "packaging/README-linux.txt", "packaging/install.sh",
+                 "config.example.toml", "LICENSE", "CHANGELOG.md", "idle_runner/ui/assets/icon.ico"):
         assert name in WORKFLOW, name
         assert (ROOT / name).is_file(), name
+
+
+def test_the_exe_and_the_release_carry_the_new_name() -> None:
+    # Renamed in v3.0.0: the CHANGELOG's "What you need to do" names IdleSlayerBot.exe and its folder.
+    assert "--name IdleSlayerBot" in WORKFLOW and "IdleSlayerBot.exe" in WORKFLOW
+    assert "IdleRunner" not in WORKFLOW
 
 
 def test_it_builds_windows_and_linux() -> None:

@@ -11,10 +11,10 @@ def test_self_command_from_source() -> None:
 
 def test_self_command_frozen(monkeypatch) -> None:
     monkeypatch.setattr(sys, "frozen", True, raising=False)
-    monkeypatch.setattr(sys, "executable", r"C:\Juegos\Idle Runner é\IdleRunner.exe")
+    monkeypatch.setattr(sys, "executable", r"C:\Juegos\Idle Slayer Bot é\IdleSlayerBot.exe")
 
     assert self_command("run", "--config", "config.toml") == [
-        r"C:\Juegos\Idle Runner é\IdleRunner.exe", "run", "--config", "config.toml"]
+        r"C:\Juegos\Idle Slayer Bot é\IdleSlayerBot.exe", "run", "--config", "config.toml"]
 
 
 def test_stdin_eof_stops() -> None:

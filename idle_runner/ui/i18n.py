@@ -1,6 +1,6 @@
 """The window's texts in English and Spanish. The code writes English and passes it through `t`; SPANISH maps each
 English text to its Spanish version: neutral Spanish with "tú", and the game's own Spanish words for what the game
-shows (its settings are "Ajustes", so Idle Runner's own Settings page is "Configuración"). A text missing here
+shows (its settings are "Ajustes", so Idle Slayer Bot's own Settings page is "Configuración"). A text missing here
 shows in English. The logs and event names stay in English: only what the window shows changes.
 """
 import os
@@ -51,7 +51,7 @@ SPANISH: dict[str, str] = {
     "Ascensions": "Ascensiones",
     "Minigames": "Minijuegos",
     "Problems": "Problemas",
-    "Support Idle Runner": "Apoya Idle Runner",
+    "Support Idle Slayer Bot": "Apoya Idle Slayer Bot",
     "Version {version}": "Versión {version}",
     "Version {version} is available": "La versión {version} está disponible",
     "Stopped": "Detenido",
@@ -176,8 +176,8 @@ de bonus de MpS, o cada 30 minutos como máximo (Configuración, Ascensión)."""
     "minutes": "minutos",
     "seconds": "segundos",
     "Language": "Idioma",
-    "The window's language. It changes the next time you open Idle Runner.":
-        "El idioma de esta ventana. Cambia la próxima vez que abras Idle Runner.",
+    "The window's language. It changes the next time you open Idle Slayer Bot.":
+        "El idioma de esta ventana. Cambia la próxima vez que abras Idle Slayer Bot.",
     "System language": "Idioma del sistema",
     "Time between jumps": "Tiempo entre saltos",
     "How often the bot jumps and boosts.": "Cada cuánto salta el bot y usa el impulso.",

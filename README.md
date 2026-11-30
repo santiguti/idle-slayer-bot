@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banner.svg" alt="Idle Runner, an Idle Slayer bot" width="100%">
+  <img src="docs/images/banner.png" alt="Idle Slayer Bot: plays Idle Slayer for you, by reading the screen. Windows and Linux." width="100%">
 </p>
 
 <p align="center">
@@ -10,16 +10,19 @@
 
 <p align="center"><b>English</b> | <a href="README.es.md">Español</a></p>
 
-# Idle Runner
+# Idle Slayer Bot
 
-**An Idle Slayer bot for Linux and Windows.** It plays [Idle Slayer](https://store.steampowered.com/app/1353300/Idle_Slayer/) for you. It jumps, collects boxes, buys upgrades, plays the minigames, ascends when it's worth it and spends your Slayer Points on the Ascension Tree.
+**An Idle Slayer bot for Windows and Linux.** It plays [Idle Slayer](https://store.steampowered.com/app/1353300/Idle_Slayer/) for you. It jumps, collects boxes, buys upgrades, plays the minigames, ascends when it's worth it and spends your Slayer Points on the Ascension Tree.
 
 It only **looks at the game window and presses keys**, the same way you would. It never touches the game's memory, files or saves.
 
-**[⬇️ Download for Linux or Windows](https://santiguti.github.io/idle-slayer-bot/)** (or grab the files from [Releases](../../releases))
+**[⬇️ Download for Windows or Linux](https://santiguti.github.io/idle-slayer-bot/)** (or grab the files from [Releases](../../releases))
+
+> [!NOTE]
+> **Idle Runner is now Idle Slayer Bot** (v3.0.0). Coming from Idle Runner 2.x? On Windows, copy `config.toml` and `state.json` from your old `IdleRunner` folder into the new `IdleSlayerBot` folder before the first start. On Linux, run the new `./install.sh`: it moves them for you.
 
 <p align="center">
-  <img src="docs/images/ui-dashboard.png" alt="The Idle Runner window: the bot is running, with this run's purchases, ascensions and latest events" width="80%">
+  <img src="docs/images/ui-dashboard.png" alt="The Idle Slayer Bot window: the bot is running, with this run's purchases, ascensions and latest events" width="80%">
 </p>
 
 <p align="center">
@@ -38,7 +41,7 @@ It only **looks at the game window and presses keys**, the same way you would. I
 | 😡 **Rages** | Uses rage at Megahordes, optionally only with Soul Bonus. |
 | 🎮 **Plays minigames** | Chest hunts, Bonus Stages 2 and 3, Ascending Heights and the Victor boss fight. |
 | ⬆️ **Ascends** | As soon as the Ascend button's **"+X% CpS bonus"** reaches 20%, or every 30 minutes at the latest. You can change both, or turn it off. |
-| 🌳 **Spends SP** | Optional. Buys Ascension Tree nodes in your order, at start and after every ascension. *New, still being tested.* |
+| 🌳 **Spends SP** | Optional. Buys Ascension Tree nodes in the wiki's order (or yours), at start and after every ascension, and saves up for the next one. |
 
 ## 🔒 Safety
 
@@ -51,13 +54,13 @@ It only **looks at the game window and presses keys**, the same way you would. I
 
 On Linux you need the **Steam version of Idle Slayer for Linux**. On Windows, see *Windows* below.
 
-**1. Install it.** The easiest way: download `IdleRunner-…-linux-x64.tar.gz` from [Releases](../../releases), extract it and run `./install.sh` inside the `IdleRunner` folder. That adds *Idle Runner* to your application menu (no Python needed; Ubuntu 22.04 / Fedora 36 or newer).
+**1. Install it.** The easiest way: download `IdleSlayerBot-…-linux-x64.tar.gz` from [Releases](../../releases), extract it and run `./install.sh` inside the `IdleSlayerBot` folder. That adds *Idle Slayer Bot* to your application menu (no Python needed; Ubuntu 22.04 / Fedora 36 or newer).
 
 Or, with Python 3.12 or newer and [pipx](https://pipx.pypa.io/):
 
 ```bash
 pipx install git+https://github.com/santiguti/idle-slayer-bot
-idle-runner            # opens the window
+idle-slayer-bot        # opens the window
 ```
 
 Or from a clone, in a virtual environment:
@@ -78,7 +81,7 @@ python3 -m venv .venv
 
 At the first start of each day the bot opens the game's Settings, reads these options (it only reads them, then presses Cancel) and lists any that are wrong on the Activity page. Once they're all right it doesn't look again that day; **Check game settings now** on the Settings page makes it look again.
 
-**3. Start it:** `idle-runner` (or `.venv/bin/python -m idle_runner`) opens the window.
+**3. Start it:** `idle-slayer-bot` (or `.venv/bin/python -m idle_runner`) opens the window.
 
 Press **Start**, then click on the game. The bot only plays while the game window is focused: switch to another window to pause it, and click the game again to resume. The window shows:
 
@@ -93,7 +96,7 @@ The window is in English or Spanish, following your system's language; change it
 <details>
 <summary>Windows</summary>
 
-Download `IdleRunner-…-windows-x64.zip` from [Releases](../../releases), unzip it anywhere and double-click `IdleRunner.exe`. The exe isn't code-signed, so SmartScreen may say "Windows protected your PC": choose **More info → Run anyway**.
+Download `IdleSlayerBot-…-windows-x64.zip` from [Releases](../../releases), unzip it anywhere and double-click `IdleSlayerBot.exe`. The exe isn't code-signed, so SmartScreen may say "Windows protected your PC": choose **More info → Run anyway**.
 
 Or run it from source in PowerShell (Python 3.12 or newer):
 
@@ -102,7 +105,7 @@ git clone https://github.com/santiguti/idle-slayer-bot.git
 cd idle-slayer-bot
 py -m venv .venv
 .venv\Scripts\pip install -e .
-.venv\Scripts\idle-runner
+.venv\Scripts\idle-slayer-bot
 ```
 
 </details>
@@ -186,7 +189,7 @@ Every setting is in the window's Settings page, with what it does. You can also 
   <img src="docs/images/ui-tree-order.png" alt="The Tree order page" width="49%">
 </p>
 
-To ascend by percentage, set both `ascend_bonus_sample_minutes` (how often the bonus is read, e.g. 5) and `auto_ascend_percent`. To change which tree nodes are bought, and in what order, list them under `tree_order` in the `[tree]` section of `config.toml` (every valid name is in [`idle_runner/tree_nodes.py`](idle_runner/tree_nodes.py)). Without it, the bot uses the recommended order.
+To ascend by percentage, set both `ascend_bonus_sample_minutes` (how often the bonus is read, e.g. 5) and `auto_ascend_percent`. To change which tree nodes are bought, and in what order, list them under `tree_order` in the `[tree]` section of `config.toml` (every valid name is in [`idle_runner/tree_nodes.py`](idle_runner/tree_nodes.py)). Without it, the bot uses the recommended order, the wiki's; a list Idle Runner 2.x saved as its own recommended order counts as no list.
 
 ---
 
@@ -237,11 +240,11 @@ Coordinates in the code are in the original AutoIt script's frame (window includ
 
 ## 💛 Support
 
-Idle Runner is free and always will be. If it saves you some clicks and you'd like to say thanks, you can [buy me a coffee on Ko-fi](https://ko-fi.com/santiguti). Bug reports and ideas in [Issues](../../issues) help just as much.
+Idle Slayer Bot is free and always will be. If it saves you some clicks and you'd like to say thanks, you can [buy me a coffee on Ko-fi](https://ko-fi.com/santiguti). Bug reports and ideas in [Issues](../../issues) help just as much.
 
 ## 🙏 Credits
 
-- This project started as a Linux port of [Devil4ngle](https://github.com/Devil4ngle)'s [Idle Runner](https://github.com/Devil4ngle/Idle_Slayer_Script), a Windows AutoIt script. Its detection logic, coordinates and timings are still the base of the bot.
+- This project started as a Linux port of [Devil4ngle](https://github.com/Devil4ngle)'s [Idle Runner](https://github.com/Devil4ngle/Idle_Slayer_Script), a Windows AutoIt script, and kept its name until v3.0.0. Its detection logic, coordinates and timings are still the base of the bot.
 - **Idle Slayer** is made by Pablo Leban. This project isn't affiliated with or endorsed by the game or its developer. Use it at your own risk.
 
 Released under the [MIT license](LICENSE).

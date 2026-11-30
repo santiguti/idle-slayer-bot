@@ -6,6 +6,7 @@ from dataclasses import fields
 from pathlib import Path
 from tkinter import messagebox, ttk
 
+from idle_runner import NAME
 from idle_runner.config import Settings, check_ranges, dump_settings, load_settings
 from idle_runner.ui.fields import CARDS, FIELDS, Field, friendly
 from idle_runner.ui.i18n import t
@@ -191,7 +192,7 @@ class SettingsPage(ttk.Frame):
         if settings == self.settings and self.config_path.exists() and not self.load_error:
             self.show_message("")
             return True
-        if mtime(self.config_path) != self.saved_mtime and not messagebox.askyesno("Idle Runner", t(
+        if mtime(self.config_path) != self.saved_mtime and not messagebox.askyesno(NAME, t(
                 "{file} changed outside this window. Replace those changes with the settings shown here?\n\n"
                 "(No: close the window and open it again to see them.)", file=self.config_path.name)):
             return False

@@ -29,7 +29,7 @@ ZONES = ("Hills", "Hot Desert", "Jungle", "Frozen Fields", "Funky", "Modern City
 
 FIELDS: dict[str, Field] = {
     # Window
-    "language": Field("Language", "The window's language. It changes the next time you open Idle Runner.", "Window",
+    "language": Field("Language", "The window's language. It changes the next time you open Idle Slayer Bot.", "Window",
                       "choice", choices=("System language", "English", "Español"), values=("auto", "en", "es")),
     # Playing
     "jump_interval_ms": Field("Time between jumps", "How often the bot jumps and boosts.", "Playing", "slider",

@@ -1,7 +1,7 @@
 [project]
 name = "idle-slayer-bot"
 dynamic = ["version"]
-description = "Idle Runner: an Idle Slayer bot for Linux and Windows that plays by reading the screen"
+description = "Idle Slayer Bot: an Idle Slayer bot for Windows and Linux that plays by reading the screen"
 readme = "README.md"
 license = {file = "LICENSE"}
 keywords = ["idle-slayer", "idle-slayer-bot", "idle-game", "bot", "automation", "linux", "windows"]
@@ -30,7 +30,8 @@ requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
 [project.scripts]
-idle-runner = "idle_runner.__main__:main"
+idle-slayer-bot = "idle_runner.__main__:main"
+idle-runner = "idle_runner.__main__:main"  # its name before v3.0.0, kept for existing setups
 
 [tool.setuptools.dynamic]
 version = {attr = "idle_runner.__version__"}

@@ -71,6 +71,13 @@ MAX_PAGES = 12
 # text tells when it has settled: it must stay the same for STILL_MS.
 TOP_NOTCHES = PAGE_NOTCHES * MAX_PAGES
 STILL_STEP_MS, STILL_MS, STILL_TIMEOUT_MS = 250, 500, 5000
+# Windows only: the "⋮" menu opens where it was last left (live 2026-11-29: 9 notches down, and two starts in a row
+# found no Settings button). It's wheeled up over its Stats text, where there's no control: 40 notches reach its top
+# from deeper than its Stats go. Past the top it springs back for ~1.2 s (12 notches, live), and its Stats text
+# changes every ~0.5 s even when still, so the button is taken once it shows at the same place in two reads in a row.
+OVER_MENU = (1030, 560)
+MENU_TOP_NOTCHES = 40
+MENU_STEP_MS, MENU_TIMEOUT_MS = 100, 5000
 
 
 def _bands(white: np.ndarray) -> list[tuple[int, int]]:
@@ -134,6 +141,21 @@ def find_settings_button(game: Game) -> tuple[int, int] | None:
     return None
 
 
+def menu_to_top(game: Game) -> tuple[int, int] | None:
+    """Wheel the "⋮" menu up to its top and find its Settings button there (find_settings_button); None if it
+    doesn't show within MENU_TIMEOUT_MS."""
+    game.move(*OVER_MENU)
+    game.wheel(up=True, notches=MENU_TOP_NOTCHES)
+    deadline, last = game.now() + MENU_TIMEOUT_MS, None
+    while game.now() < deadline:
+        game.sleep(MENU_STEP_MS)
+        found = find_settings_button(game)
+        if found is not None and found == last:
+            return found
+        last = found
+    return None
+
+
 def _close(game: Game) -> None:
     """Cancel the dialog if it shows (it's modal: the shop's X takes no click under it), then close the shop.
     The dialog fades out after Cancel and an X click then did nothing (live, 2026-10-28): the X is clicked
@@ -167,6 +189,8 @@ def check_game_settings(game: Game, shop: Shop) -> bool:
     if game.pixel_search(1130, 700, 1130, 700, TAB_SELECTED, variation=6):
         game.sleep(200)
         button = find_settings_button(game)
+        if button is None and ON_WINDOWS:
+            button = menu_to_top(game)
     if button is None:
         event("Game settings not checked", reason="no Settings button")
         game.save_frame("settings-menu-not-shown")

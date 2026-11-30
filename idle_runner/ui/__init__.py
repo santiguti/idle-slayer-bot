@@ -1,1 +1,1 @@
-"""The Idle Runner window."""
+"""The Idle Slayer Bot window."""

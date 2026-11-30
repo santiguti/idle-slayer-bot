@@ -1,4 +1,4 @@
-"""The Idle Runner window (`idle-runner`, or `python -m idle_runner gui`): start and stop the bot, see what it
+"""The Idle Slayer Bot window (`idle-slayer-bot`, or `python -m idle_runner gui`): start and stop the bot, see what it
 does, change its settings and its Ascension Tree order.
 
 The bot runs as a child process (`run --stop-on-stdin-eof`): closing its stdin stops it like Ctrl+C, on
@@ -17,7 +17,7 @@ from collections import deque
 from pathlib import Path
 from tkinter import messagebox, ttk
 
-from idle_runner import DONATE_URL, REPO, __version__
+from idle_runner import DONATE_URL, NAME, REPO, __version__
 from idle_runner.blackbox import mark
 from idle_runner.config import Settings, load_settings
 from idle_runner.game import open_backend
@@ -145,7 +145,7 @@ class App:
     def __init__(self, root: tk.Tk, config_path: Path) -> None:
         self.root, self.config_path = root, config_path
         apply_theme(root)
-        root.title("Idle Runner")
+        root.title(NAME)
         root.geometry("1060x700")
         root.minsize(900, 600)
         try:
@@ -193,7 +193,7 @@ class App:
             self.logo = tk.PhotoImage(file=str(ASSETS / "logo.png"))
             ttk.Label(side, image=self.logo).pack(anchor="w", padx=16, pady=(0, 22))
         except tk.TclError:
-            ttk.Label(side, text="Idle Runner", style="Title.TLabel").pack(anchor="w", padx=16, pady=(0, 22))
+            ttk.Label(side, text=NAME, style="Title.TLabel").pack(anchor="w", padx=16, pady=(0, 22))
         self.nav = {}
         for name in PAGES:
             self.nav[name] = ttk.Button(side, text=t(name), style="Nav.TButton", command=lambda n=name: self.show(n))
@@ -201,7 +201,7 @@ class App:
         ttk.Frame(side).pack(fill="both", expand=True)
         self.support_button: ttk.Button | None = None
         if DONATE_URL:
-            self.support_button = ttk.Button(side, text=t("Support Idle Runner"), style="Support.TButton",
+            self.support_button = ttk.Button(side, text=t("Support Idle Slayer Bot"), style="Support.TButton",
                                              command=lambda: webbrowser.open(DONATE_URL))
             self.support_button.pack(fill="x", padx=16, pady=(0, 14))
         self.update_label = ttk.Label(side, text="", style="Muted.TLabel", cursor="hand2", wraplength=200)
@@ -219,11 +219,19 @@ class App:
     def build_dashboard(self, page: ttk.Frame) -> None:
         head = ttk.Frame(page)
         head.pack(fill="x")
+        # The buttons first: pack gives out room in packing order, and beside the status text "Buy now" was
+        # squeezed to "Buy nc" (2026-11-29, Windows). Buy now sits under Start.
+        actions = ttk.Frame(head)
+        actions.pack(side="right", anchor="n")
+        self.start_button = ttk.Button(actions, text=t("Start"), style="Start.TButton", command=self.start_or_stop)
+        self.start_button.pack(anchor="e")
+        self.buy_button = ttk.Button(actions, text=t("Buy now"), command=self.buy_now)  # a shop visit at the next check
+        self.buy_button.pack(anchor="e", pady=(8, 0))
         text = ttk.Frame(head)
         text.pack(side="left", fill="x", expand=True)
         self.state_label = ttk.Label(text, text=t("Stopped"), style="Title.TLabel")
         self.state_label.pack(anchor="w")
-        self.state_detail = ttk.Label(text, text="", style="Muted.TLabel", wraplength=560, justify="left")
+        self.state_detail = ttk.Label(text, text="", style="Muted.TLabel", wraplength=440, justify="left")
         self.state_detail.pack(anchor="w", pady=(2, 0))
         game = ttk.Frame(text)
         game.pack(anchor="w", pady=(10, 0))
@@ -231,10 +239,6 @@ class App:
         self.game_led.pack(side="left", padx=(0, 8))
         self.game_label = ttk.Label(game, text=t("Looking for Idle Slayer…"))
         self.game_label.pack(side="left")
-        self.start_button = ttk.Button(head, text=t("Start"), style="Start.TButton", command=self.start_or_stop)
-        self.start_button.pack(side="right", anchor="n")
-        self.buy_button = ttk.Button(head, text=t("Buy now"), command=self.buy_now)  # a shop visit at the next check
-        self.buy_button.pack(side="right", anchor="s", padx=12)
         self.restart_bar = ttk.Frame(page)
         ttk.Label(self.restart_bar, text=t("Settings changed. Restart the bot to use them."),
                   style="Warning.TLabel").pack(side="left")
@@ -304,7 +308,7 @@ class App:
                       (t("Report a problem"), f"https://github.com/{REPO}/issues/new/choose"),
                       (t("All versions"), f"https://github.com/{REPO}/releases")]
         if DONATE_URL:
-            links_list.append((t("Support Idle Runner"), DONATE_URL))
+            links_list.append((t("Support Idle Slayer Bot"), DONATE_URL))
         for text, url in links_list:
             link = ttk.Label(links, text=text, style="Link.Panel.TLabel", cursor="hand2")
             link.pack(anchor="w", pady=(6, 0))
@@ -473,7 +477,7 @@ class App:
 
     def close(self) -> None:
         if self.bot.running():
-            if not messagebox.askyesno("Idle Runner", t("Stop the bot and quit?")):
+            if not messagebox.askyesno(NAME, t("Stop the bot and quit?")):
                 return
             self.bot.stop_and_wait()
         if self.settings_page.pending:

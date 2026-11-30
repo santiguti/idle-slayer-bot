@@ -73,7 +73,7 @@ def test_run_refuses_a_second_bot(tmp_path, monkeypatch, capsys) -> None:
     monkeypatch.setattr(main_module, "open_backend", lambda name: pytest.fail("no backend for a second bot"))
 
     assert main_module.main(["run", "--config", str(config)]) == 1
-    assert "another Idle Runner bot is already running" in capsys.readouterr().err
+    assert "another Idle Slayer Bot is already running" in capsys.readouterr().err
 
 
 def test_mark_command(tmp_path, capsys) -> None:
@@ -100,15 +100,15 @@ def test_version_flag(capsys) -> None:
         main_module.main(["--version"])
 
     assert exit_info.value.code == 0
-    assert capsys.readouterr().out.strip() == f"Idle Runner {__version__}"
+    assert capsys.readouterr().out.strip() == f"Idle Slayer Bot {__version__}"
 
 
 def test_frozen_main_runs_from_the_exe_folder(monkeypatch, tmp_path) -> None:
-    folder = tmp_path / "Idle Runner é"
+    folder = tmp_path / "Idle Slayer Bot é"
     folder.mkdir()
     monkeypatch.chdir(tmp_path)  # restored by pytest afterwards
     monkeypatch.setattr(sys, "frozen", True, raising=False)
-    monkeypatch.setattr(sys, "executable", str(folder / "IdleRunner.exe"))
+    monkeypatch.setattr(sys, "executable", str(folder / "IdleSlayerBot.exe"))
     monkeypatch.setattr(sys, "stdout", None)  # windowed builds have no console
     monkeypatch.setattr(sys, "stderr", None)
 

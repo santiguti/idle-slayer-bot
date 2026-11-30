@@ -12,8 +12,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: Idle Runner version
-      description: Shown by `idle-runner --version`, or in the window.
+      label: Idle Slayer Bot version
+      description: Shown in the window, or by `idle-slayer-bot --version`.
     validations:
       required: true
   - type: textarea
@@ -31,5 +31,5 @@ body:
   - type: markdown
     attributes:
       value: |
-        Press **Mark problem** in the window (or run `idle-runner mark "what you saw"`) as soon as you notice it,
+        Press **Mark problem** in the window (or run `idle-slayer-bot mark "what you saw"`) as soon as you notice it,
         then attach the zipped folder from `logs/marks/`. It holds the minutes around the problem.

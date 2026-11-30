@@ -1,4 +1,4 @@
-"""Process plumbing: starting Idle Runner's own sub-commands (the bot, the black box) as child processes,
+"""Process plumbing: starting Idle Slayer Bot's own sub-commands (the bot, the black box) as child processes,
 stopping them without POSIX signals (Windows has no SIGINT for a child), and one bot at a time."""
 import _thread
 import socket

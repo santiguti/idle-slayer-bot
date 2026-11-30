@@ -6,7 +6,7 @@ from dataclasses import dataclass, fields
 from pathlib import Path
 from typing import get_origin
 
-from idle_runner.tree_nodes import NODES, RECOMMENDED_ORDER
+from idle_runner.tree_nodes import NODES, PREVIOUS_ORDERS, RECOMMENDED_ORDER
 
 
 @dataclass(frozen=True)
@@ -108,6 +108,9 @@ def load_settings(path: Path) -> Settings:
         if isinstance(value, bool) is not (expected is bool) or not isinstance(value, accepted):
             raise ValueError(f"{path}: '{key}' must be {expected.__name__}, got {value!r}")
 
+    # An order an earlier window saved as its recommended one was never the user's choice: today's applies.
+    if values.get("tree_order") in PREVIOUS_ORDERS:
+        del values["tree_order"]
     settings = Settings(**values)
     check_ranges(path, settings)
     return settings
@@ -146,8 +149,8 @@ def check_ranges(path: Path, s: Settings) -> None:
 
 
 def dump_settings(s: Settings) -> str:
-    """`s` as TOML, one [section] per group (what the Idle Runner window saves)."""
-    lines = ["# Saved by the Idle Runner window; config.example.toml explains every setting."]
+    """`s` as TOML, one [section] per group (what the Idle Slayer Bot window saves)."""
+    lines = ["# Saved by the Idle Slayer Bot window; config.example.toml explains every setting."]
     for section, keys in SECTIONS.items():
         lines += ["", f"[{section}]"]
         for key in keys:

@@ -352,3 +352,71 @@ def test_closes_the_shop_even_when_the_first_x_is_swallowed(game, fake) -> None:
 
     assert len(x_clicks) == 2 and x_clicks[1] - x_clicks[0] >= 1000  # not while it might be closing
     assert not fake.frame.any()  # closed
+
+
+# Live 2026-11-29 (Windows): the "⋮" menu opens where it was last left. Scrolled about 100 px down, its Settings
+# button was out of view and two starts in a row ended "no Settings button".
+WIN_MENU_SCROLLED = read_png(FIXTURES / "win-menu-scrolled.png")
+
+
+def over_menu(pointer: tuple[int, int]) -> bool:
+    x, y = pointer  # client
+    return 800 <= x <= 1270 and 110 <= y <= 625
+
+
+def play_scrolled_menu(fake, wheel_works: bool = True) -> None:
+    """play_settings, with the "⋮" menu opening scrolled down: a wheel up over it shows its top (MENU)."""
+    play_settings(fake)
+    played = fake.on_action
+    menu = {"shown": False, "at_top": False}
+
+    def act(action: tuple) -> None:
+        click = action[0] == "click" and (action[1] + OFFSET[0], action[2] + OFFSET[1])
+        if click == (1158, 696):  # the "⋮" tab
+            menu["shown"] = True
+            fake.frame[:] = MENU if menu["at_top"] else WIN_MENU_SCROLLED
+            return
+        if click == (930, 558):  # Settings: the dialog takes the wheel from here on
+            menu["shown"] = False
+        if menu["shown"] and action[0] == "button" and action[1] in (4, 5):
+            if wheel_works and action[1] == 4 and action[2] and over_menu(fake.pointer):
+                menu["at_top"] = True
+                fake.frame[:] = MENU
+            return
+        played(action)
+
+    fake.on_action = act
+
+
+def test_windows_wheels_the_menu_up_when_its_settings_button_is_out_of_view(game, fake, events, windows) -> None:
+    play_scrolled_menu(fake)
+    wheel_pointers: list[tuple[int, int]] = []
+    played = fake.on_action
+
+    def act(action: tuple) -> None:
+        if action[0] == "button" and action[1] == 4 and action[2] and (930, 558) not in fake.clicks():
+            wheel_pointers.append(fake.pointer)
+        played(action)
+
+    fake.on_action = act
+    assert check_game_settings(game, Shop(game))
+
+    assert wheel_pointers and all(over_menu(p) for p in wheel_pointers)  # wheeled over the menu, before Settings
+    assert not [r for r in events() if r["event"] == "Game settings not checked"]
+
+
+def test_windows_clicks_nothing_in_a_menu_that_stays_scrolled(game, fake, events, windows) -> None:
+    play_scrolled_menu(fake, wheel_works=False)
+    assert not check_game_settings(game, Shop(game))
+
+    assert [r["reason"] for r in events() if r["event"] == "Game settings not checked"] == ["no Settings button"]
+    assert fake.clicks() == [(1163, 655), (1158, 696), (1244, 712)]  # the shop, "⋮" and the shop's X
+
+
+def test_linux_leaves_a_scrolled_menu_as_it_was(game, fake, events) -> None:
+    # The wheel-up is a Windows-only addition: Linux still gives up at once, without touching the menu.
+    play_scrolled_menu(fake)
+    assert not check_game_settings(game, Shop(game))
+
+    assert [r["reason"] for r in events() if r["event"] == "Game settings not checked"] == ["no Settings button"]
+    assert not wheels(fake)

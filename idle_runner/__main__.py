@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from idle_runner import __version__
+from idle_runner import NAME, __version__
 from idle_runner.blackbox import BlackBox, mark
 from idle_runner.png import write_png
 from idle_runner.process import self_command, single_instance, stop_on_stdin_eof
@@ -92,7 +92,7 @@ def run_bot(config_path: Path, stop_on_eof: bool = False) -> int:
         return 1
     instance = single_instance()
     if instance is None:
-        print("error: another Idle Runner bot is already running", file=sys.stderr)
+        print(f"error: another {NAME} is already running", file=sys.stderr)
         return 1
     log_dir = Path(settings.log_dir)
     setup_logging(log_dir, settings.log_level)
@@ -155,8 +155,8 @@ def prepare_frozen_process() -> None:
 
 def main(argv: list[str] | None = None) -> int:
     prepare_frozen_process()
-    parser = argparse.ArgumentParser(prog="idle-runner")
-    parser.add_argument("--version", action="version", version=f"Idle Runner {__version__}")
+    parser = argparse.ArgumentParser(prog="idle-slayer-bot")
+    parser.add_argument("--version", action="version", version=f"{NAME} {__version__}")
     sub = parser.add_subparsers(dest="command")
 
     probe = sub.add_parser("probe", help="inspect the game window (calibration and debugging)")
@@ -176,7 +176,7 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--config", type=Path, default=Path("config.toml"))
     run.add_argument("--stop-on-stdin-eof", action="store_true", help="stop when stdin closes (used by the window)")
 
-    gui = sub.add_parser("gui", help="open the Idle Runner window")
+    gui = sub.add_parser("gui", help=f"open the {NAME} window")
     gui.add_argument("--config", type=Path, default=Path("config.toml"))
 
     blackbox = sub.add_parser("blackbox", help="only record the game (`run` starts this by itself)")

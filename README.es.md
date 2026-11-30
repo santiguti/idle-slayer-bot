@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banner.svg" alt="Idle Runner, un bot de Idle Slayer" width="100%">
+  <img src="docs/images/es/banner.png" alt="Idle Slayer Bot: juega Idle Slayer por ti, mirando la pantalla. Windows y Linux." width="100%">
 </p>
 
 <p align="center">
@@ -10,19 +10,21 @@
 
 <p align="center"><a href="README.md">English</a> | <b>Español</b></p>
 
-# Idle Runner
+# Idle Slayer Bot
 
-**Un bot de Idle Slayer para Linux y Windows.** Juega [Idle Slayer](https://store.steampowered.com/app/1353300/Idle_Slayer/) por ti. Salta, recoge cajas, compra mejoras, juega los minijuegos, asciende cuando conviene y gasta tus Puntos de Asesino en el Árbol de Ascensión.
+**Un bot de Idle Slayer para Windows y Linux.** Juega [Idle Slayer](https://store.steampowered.com/app/1353300/Idle_Slayer/) por ti. Salta, recoge cajas, compra mejoras, juega los minijuegos, asciende cuando conviene y gasta tus Puntos de Asesino en el Árbol de Ascensión.
 
 Solo **mira la ventana del juego y pulsa teclas**, igual que lo harías tú. Nunca toca la memoria, los archivos ni las partidas guardadas del juego.
 
-**[⬇️ Descargar para Linux o Windows](https://santiguti.github.io/idle-slayer-bot/es/)** (o baja los archivos desde [Releases](../../releases))
+**[⬇️ Descargar para Windows o Linux](https://santiguti.github.io/idle-slayer-bot/es/)** (o baja los archivos desde [Releases](../../releases))
 
 > [!NOTE]
-> La ventana de Idle Runner sale en español si tu sistema está en español. Si no, elige **Español** en *Settings → Window → Language* y vuelve a abrirla. El juego puede estar en español o en inglés.
+> **Idle Runner ahora se llama Idle Slayer Bot** (v3.0.0). ¿Vienes de Idle Runner 2.x? En Windows, copia `config.toml` y `state.json` de tu carpeta `IdleRunner` vieja a la nueva carpeta `IdleSlayerBot` antes del primer inicio. En Linux, ejecuta el nuevo `./install.sh`: los mueve por ti.
+>
+> La ventana de Idle Slayer Bot sale en español si tu sistema está en español. Si no, elige **Español** en *Settings → Window → Language* y vuelve a abrirla. El juego puede estar en español o en inglés.
 
 <p align="center">
-  <img src="docs/images/es/ui-dashboard.png" alt="La ventana de Idle Runner: el bot está jugando, con las compras, las ascensiones y los últimos eventos de esta partida" width="80%">
+  <img src="docs/images/es/ui-dashboard.png" alt="La ventana de Idle Slayer Bot: el bot está jugando, con las compras, las ascensiones y los últimos eventos de esta partida" width="80%">
 </p>
 
 <p align="center">
@@ -41,7 +43,7 @@ Solo **mira la ventana del juego y pulsa teclas**, igual que lo harías tú. Nun
 | 😡 **Usa la Furia** | En las Mega Hordas, y si quieres solo con Bonus de Almas. |
 | 🎮 **Juega los minijuegos** | Cacerías de Cofres, Etapas Bonus 2 y 3, Ascending Heights y la pelea contra Victor. |
 | ⬆️ **Asciende** | En cuanto el **"+X% bonus de MpS"** del botón Ascender llega al 20 %, o cada 30 minutos como máximo. Puedes cambiar los dos valores o desactivarlo. |
-| 🌳 **Gasta SP** | Opcional. Compra nodos del Árbol de Ascensión en tu orden, al iniciar y después de cada ascensión. *Nuevo, todavía en prueba.* |
+| 🌳 **Gasta SP** | Opcional. Compra nodos del Árbol de Ascensión en el orden de la wiki (o el tuyo), al iniciar y después de cada ascensión, y ahorra para el siguiente. |
 
 ## 🔒 Seguridad
 
@@ -54,13 +56,13 @@ Solo **mira la ventana del juego y pulsa teclas**, igual que lo harías tú. Nun
 
 En Linux necesitas la **versión de Steam de Idle Slayer para Linux**. Para Windows, mira *Windows* más abajo.
 
-**1. Instálalo.** La forma más fácil: descarga `IdleRunner-…-linux-x64.tar.gz` desde [Releases](../../releases), descomprímelo y ejecuta `./install.sh` dentro de la carpeta `IdleRunner`. Eso agrega *Idle Runner* al menú de aplicaciones (no hace falta Python; Ubuntu 22.04 / Fedora 36 o más nuevo).
+**1. Instálalo.** La forma más fácil: descarga `IdleSlayerBot-…-linux-x64.tar.gz` desde [Releases](../../releases), descomprímelo y ejecuta `./install.sh` dentro de la carpeta `IdleSlayerBot`. Eso agrega *Idle Slayer Bot* al menú de aplicaciones (no hace falta Python; Ubuntu 22.04 / Fedora 36 o más nuevo).
 
 O, con Python 3.12 o más nuevo y [pipx](https://pipx.pypa.io/):
 
 ```bash
 pipx install git+https://github.com/santiguti/idle-slayer-bot
-idle-runner            # abre la ventana
+idle-slayer-bot        # abre la ventana
 ```
 
 O desde un clon, en un entorno virtual:
@@ -81,7 +83,7 @@ python3 -m venv .venv
 
 En el primer inicio de cada día el bot abre los Ajustes del juego, lee estas opciones (solo las lee y después pulsa Cancelar) y muestra las que están mal en la página Actividad. Cuando todas están bien, no vuelve a mirarlas ese día; **Revisar los ajustes del juego ahora**, en la página Configuración, hace que las mire otra vez.
 
-**3. Ábrelo:** `idle-runner` (o `.venv/bin/python -m idle_runner`) abre la ventana.
+**3. Ábrelo:** `idle-slayer-bot` (o `.venv/bin/python -m idle_runner`) abre la ventana.
 
 Pulsa **Iniciar** y haz clic en el juego. El bot solo juega mientras la ventana del juego está activa: cambia a otra ventana para pausarlo y vuelve a hacer clic en el juego para seguir. La ventana muestra:
 
@@ -96,7 +98,7 @@ La ventana sale en español o en inglés según el idioma de tu sistema; puedes 
 <details>
 <summary>Windows</summary>
 
-Descarga `IdleRunner-…-windows-x64.zip` desde [Releases](../../releases), descomprímelo donde quieras y haz doble clic en `IdleRunner.exe`. El exe no tiene firma de código, así que SmartScreen puede decir "Windows protegió su PC": elige **Más información → Ejecutar de todas formas**.
+Descarga `IdleSlayerBot-…-windows-x64.zip` desde [Releases](../../releases), descomprímelo donde quieras y haz doble clic en `IdleSlayerBot.exe`. El exe no tiene firma de código, así que SmartScreen puede decir "Windows protegió su PC": elige **Más información → Ejecutar de todas formas**.
 
 O ejecútalo desde el código en PowerShell (Python 3.12 o más nuevo):
 
@@ -105,7 +107,7 @@ git clone https://github.com/santiguti/idle-slayer-bot.git
 cd idle-slayer-bot
 py -m venv .venv
 .venv\Scripts\pip install -e .
-.venv\Scripts\idle-runner
+.venv\Scripts\idle-slayer-bot
 ```
 
 </details>
@@ -189,7 +191,7 @@ Todos los ajustes están en la página Configuración de la ventana, con lo que 
   <img src="docs/images/es/ui-tree-order.png" alt="La página Orden del árbol" width="49%">
 </p>
 
-Para ascender por porcentaje, pon `ascend_bonus_sample_minutes` (cada cuánto se lee el bonus, por ejemplo 5) y `auto_ascend_percent`. Para cambiar qué nodos del árbol se compran y en qué orden, lístalos en `tree_order`, en la sección `[tree]` de `config.toml` (todos los nombres válidos están en [`idle_runner/tree_nodes.py`](idle_runner/tree_nodes.py)). Sin eso, el bot usa el orden recomendado.
+Para ascender por porcentaje, pon `ascend_bonus_sample_minutes` (cada cuánto se lee el bonus, por ejemplo 5) y `auto_ascend_percent`. Para cambiar qué nodos del árbol se compran y en qué orden, lístalos en `tree_order`, en la sección `[tree]` de `config.toml` (todos los nombres válidos están en [`idle_runner/tree_nodes.py`](idle_runner/tree_nodes.py)). Sin eso, el bot usa el orden recomendado, el de la wiki; una lista que Idle Runner 2.x guardó con su propio orden recomendado cuenta como si no hubiera lista.
 
 ---
 
@@ -240,11 +242,11 @@ Las coordenadas del código están en el marco del script original de AutoIt (la
 
 ## 💛 Apoyo
 
-Idle Runner es gratis y lo va a seguir siendo. Si te ahorra unos cuantos clics y quieres agradecerlo, puedes [invitarme un café en Ko-fi](https://ko-fi.com/santiguti). Los reportes de errores y las ideas en [Issues](../../issues) ayudan igual.
+Idle Slayer Bot es gratis y lo va a seguir siendo. Si te ahorra unos cuantos clics y quieres agradecerlo, puedes [invitarme un café en Ko-fi](https://ko-fi.com/santiguti). Los reportes de errores y las ideas en [Issues](../../issues) ayudan igual.
 
 ## 🙏 Créditos
 
-- Este proyecto empezó como una versión para Linux de [Idle Runner](https://github.com/Devil4ngle/Idle_Slayer_Script), el script de AutoIt para Windows de [Devil4ngle](https://github.com/Devil4ngle). Su lógica de detección, sus coordenadas y sus tiempos siguen siendo la base del bot.
+- Este proyecto empezó como una versión para Linux de [Idle Runner](https://github.com/Devil4ngle/Idle_Slayer_Script), el script de AutoIt para Windows de [Devil4ngle](https://github.com/Devil4ngle), y llevó su nombre hasta la v3.0.0. Su lógica de detección, sus coordenadas y sus tiempos siguen siendo la base del bot.
 - **Idle Slayer** es un juego de Pablo Leban. Este proyecto no está afiliado al juego ni a su desarrollador, ni cuenta con su aval. Úsalo bajo tu propio riesgo.
 
 Publicado con la [licencia MIT](LICENSE).
