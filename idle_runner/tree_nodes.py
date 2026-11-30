@@ -1,8 +1,11 @@
 """Every Ascension Tree node the bot knows, as data (the click points were surveyed 2026-10-26).
 
-`point` is the node's centre in its layout (`layout`: the tree's minimum zoom, or Tree.show_layout's "top"), in
-AutoIt coordinates, where it was surveyed (Tree measures how far each layout is from there); `cost` is in SP as the game shows it ("150 M" is 150_000_000). The order of `NODES` is the
-recommended buying order, `RECOMMENDED_ORDER`: the wiki's order, which doesn't follow the tree's links.
+`point` is the node's centre in its layout (`layout`: the tree's minimum zoom, or Tree.show_top's "top"), in
+AutoIt coordinates, where it was surveyed (Tree measures how far each layout is from there); `cost` is in SP as the
+game shows it ("150 M" is 150_000_000). The order of `NODES` is the recommended buying order, `RECOMMENDED_ORDER`,
+rebuilt from the wiki on 2026-11-19 for a tree reset by an Ultra Ascension: the Ultra Ascension guide's first steps
+(Ultra_Ascension_Strategy), then the Ascension Tree Tier List's tiers and sections in their order. Every node's
+prerequisites in the wiki's Ascension page come before it.
 """
 from typing import NamedTuple
 
@@ -11,39 +14,64 @@ class Node(NamedTuple):
     point: tuple[int, int]
     cost: int
     # "min": the minimum zoom. "top": 3 notches in from there and dragged to the top, where the nodes the
-    # header covers at minimum zoom show (Tree.show_layout; both are fixed layouts, surveyed 2026-10-26).
+    # header covers at minimum zoom show (Tree.show_top; both are fixed layouts, surveyed 2026-10-26).
     layout: str = "min"
+    # "top" nodes: where they show at minimum zoom, under the header (Map, Hot Desert and Ancient Quests under
+    # its "Buy all" button): their state is read there, never clicked (measured 2026-11-19).
+    header: tuple[int, int] | None = None
 
 
 NODES: dict[str, Node] = {
-    # 0. The first nodes of the user's order of 2026-10-26 (commit 98d31ce), before Portal Traveler. A player
-    #    further along has them bought already: a bought node costs under 1 s (its tooltip says "Unlocked").
+    # 1. The wiki's Ultra Ascension guide, "Starting Out": the soul upgrades first (Permanent Slayer is the
+    #    bundle's prerequisite).
+    "Permanent Slayer": Node((147, 182), 2),
+    "Soul Gatherer Bundle": Node((177, 184), 4),
+    "Stones of Time": Node((117, 184), 5),
+    "Soul Reaper": Node((147, 208), 5),
+    # 2. The rest of the tier list's first tier, "The Adventure Begins", in its order.
+    "Permanent Quests": Node((207, 206), 3),
+    "True Idle Slayer": Node((177, 224), 5),
+    "Boost Kill": Node((177, 272), 10),
+    "Souls Bonus": Node((209, 242), 5),
+    "Ancient Slayer": Node((207, 272), 25),
+    "Random Box Magnet": Node((243, 274), 15),
+    "Reinvest": Node((149, 152), 8),
+    "Sword Edge": Node((145, 244), 15),
+    "Monolith": Node((117, 272), 15),
+    "Mining Jewels": Node((307, 184), 10),
+    "Special Random Box Magnet": Node((347, 152), 25),
+    # 3. The guide's "Early Unlocks", as the tier list's "First Ultra Ascension" section opens: Hot Desert and
+    #    Ancient Quests, Village Key, then down to Blessing of Cronus (through Idle Earrings I and II) and the
+    #    cheap blue nodes.
+    "Hot Desert": Node((177, 173), 5, "top", (268, 124)),
+    "Ancient Quests": Node((253, 173), 5, "top", (297, 124)),
     "Village Key": Node((118, 213), 3),
     "Idle Earrings I": Node((148, 273), 20),
     "Idle Earrings II": Node((148, 303), 25),
     "Blessing of Cronus": Node((118, 303), 50),
-    "Portals": Node((248, 153), 20),
-    "Green Ore": Node((308, 248), 35),
-    "Pink Ore": Node((338, 248), 50),
-    "Soul Gem": Node((368, 248), 25),
-    # 1. What's left of the wiki's Ultra Ascension guide: Portal Traveler (jellies), the way to the Bow,
-    #    then Stability and Triple Shot. Ancient Quests and Hot Desert come first there (under the header at
-    #    minimum zoom: bought from the "top" layout).
-    "Ancient Quests": Node((253, 173), 5, "top"),
-    "Hot Desert": Node((177, 173), 5, "top"),
-    "Portal Traveler": Node((278, 152), 200),
-    "Legendary Belt": Node((248, 333), 350),
-    "Sacred Book of Projectiles": Node((308, 333), 1_000),
-    "Stability": Node((337, 333), 3_000),
-    "Triple Shot": Node((337, 362), 4_000),
-    # 2. The cheap nodes the tier list's "First Ultra Ascension" section lists right after Blessing of Cronus.
     "Orange Ore": Node((267, 227), 5),
     "Yellow Ore": Node((348, 227), 5),
     "Dangerous While Alone": Node((118, 242), 35),
-    # 3. The tier list, tiers 1-10 in the wiki's order (Bullet Time located 2026-10-26, first here as the old
-    #    comment listed it; Map located 2026-10-28, in the "top" layout).
-    "Bullet Time": Node((243, 304), 250),
+    # 4. Tier 2, what step 1 didn't buy.
+    "Red Ore": Node((277, 208), 30),
+    "Boost Coin": Node((243, 208), 25),
+    "Cheap Cooldown": Node((243, 242), 25),
+    "Augmented Soul Gatherer": Node((207, 304), 50),
+    "Slowmo Bonus": Node((277, 288), 40),
+    "Portals": Node((248, 153), 20),
+    "Blue Ore": Node((337, 208), 20),
+    "Green Ore": Node((308, 248), 35),
+    "Pink Ore": Node((338, 248), 50),
+    "Soul Gem": Node((368, 248), 25),
     "Doesn't Matter to Me": Node((307, 303), 150),
+    # 5. The guide's way to the bow: Legendary Belt, Sacred Book of Projectiles, Portal Traveler (for the
+    #    jellies), then Stability and Triple Shot.
+    "Legendary Belt": Node((248, 333), 350),
+    "Sacred Book of Projectiles": Node((308, 333), 1_000),
+    "Portal Traveler": Node((278, 152), 200),
+    "Stability": Node((337, 333), 3_000),
+    "Triple Shot": Node((337, 362), 4_000),
+    # 6. Tiers 3 to 9 in the tier list's order, without what the steps above bought.
     "Soul Slash": Node((247, 363), 450),
     "Axe Edge": Node((247, 393), 600),
     "Minions": Node((250, 423), 1_200),
@@ -53,6 +81,7 @@ NODES: dict[str, Node] = {
     "Dagger Edge": Node((178, 303), 75),
     "Stocks Buyer": Node((207, 151), 50),
     "Every Day Counts": Node((308, 274), 50),
+    "Bullet Time": Node((243, 304), 250),
     "Idle Earrings III": Node((147, 332), 100),
     "Idle Earrings IV": Node((178, 333), 250),
     "Idle Earrings of Death": Node((207, 333), 250),
@@ -61,7 +90,7 @@ NODES: dict[str, Node] = {
     "Enchanted Arrows": Node((308, 363), 600),
     "Dark Wand": Node((248, 452), 2_000),
     "Dark Wizard": Node((276, 454), 2_500),
-    "Map": Node((77, 172), 150, "top"),
+    "Map": Node((77, 172), 150, "top", (228, 124)),
     "Ethereal Wand": Node((219, 452), 500),
     "Dual Randomness": Node((218, 393), 300),
     "Coins In The Box": Node((217, 422), 350),
@@ -116,13 +145,15 @@ NODES: dict[str, Node] = {
     "Bonus Rewards+": Node((427, 172), 1_250_000),
     "Mega Chest Souls": Node((428, 143), 1_500_000),
     "Book of Efficiency IV": Node((119, 529), 500_000),
-    # 4. The rest of the "First Ultra Ascension" section, in its order; the Ultra Ascension node last (it
-    #    brings the Ultra Ascend button back, which the bot never clicks).
+    # 7. The rest of the tier list's "First Ultra Ascension" section, in its order (The Chosen One, which no
+    #    list places, right before Perfect Prestige: its prerequisite).
     "Inner Power": Node((276, 524), 5_000),
     "3 Rows": Node((457, 173), 350_000),
     "Critical Training": Node((178, 493), 350_000),
     "Critical Practice": Node((178, 553), 350_000),
     "Critical Study": Node((178, 523), 350_000),
+    "Portal Dominum": Node((377, 173), 5_000_000, "top", (346, 124)),
+    "The Chosen One": Node((427, 420), 650_000),
     "Perfect Prestige": Node((466, 422), 2_500_000),
     "Rage Mode": Node((210, 564), 30_000_000),
     "Already Enraged": Node((238, 563), 100),
@@ -139,60 +170,34 @@ NODES: dict[str, Node] = {
     "Stew": Node((477, 302), 4_000_000),
     "Bonus Sphere Control": Node((367, 542), 5_000_000),
     "Astral Slayer": Node((507, 271), 500_000_000),
+    # 8. The nodes located so far from the second, third, fourth and sixth Ultra Ascension sections, in order.
+    "Gold Hammer": Node((427, 362), 180_000_000),
+    "Bonus Stage 3": Node((397, 544), 500_000_000),
+    "Cleric's Staff": Node((367, 574), 600_000_000),
+    "Board The Platforms": Node((427, 544), 1_500_000_000),
+    "Souls Surge I": Node((477, 394), 3_000_000_000),
+    "Souls Surge II": Node((507, 392), 5_000_000_000),
+    "Reincarnation": Node((507, 424), 2_500_000_000),
+    "Rare Soul Vase": Node((397, 424), 700_000_000),
+    "Golden Tooth": Node((337, 522), 150_000_000),
+    "Uncontrolled Anger": Node((307, 592), 10_000_000_000),
+    "Endless Aggression": Node((307, 534), 15_000_000_000),
+    "Triple Silvers": Node((537, 394), 20_000_000_000),
+    "Magic Beetle Box": Node((537, 364), 30_000_000_000),
+    "Chemical X": Node((367, 452), 9_000_000_000),
+    "Bad-Tempered": Node((337, 564), 50_000_000_000),
+    "Unique Soul Vase": Node((397, 452), 65_000_000_000),
+    "The Eye of Providence": Node((567, 394), 3_000_000_000_000),
+    "Wander's Path": Node((507, 452), 1_000_000_000_000),
+    "Generations": Node((537, 454), 10_000_000_000_000),
+    "Mirror Force": Node((537, 482), 40_000_000_000_000),
+    "Cyan Ore": Node((567, 454), 40_000_000_000_000),
+    "Silver Spirit": Node((397, 572), 50_000_000_000_000),
+    "Book of Efficiency VI": Node((147, 562), 100_000_000_000_000),
+    "Shadow Essence": Node((367, 602), 50_000_000_000_000_000),
+    # 9. Ultra Ascension (tier 10) last: it brings back the Ultra Ascend button, which the bot never clicks.
     "Ultra Ascension": Node((450, 392), 2_000_000),
 }
 RECOMMENDED_ORDER: tuple[str, ...] = tuple(NODES)
-# Surveyed 2026-10-26 (every unknown node at minimum zoom, and the band the header covers, in the "top" layout;
-# Santi's tree, most of these bought): not in the recommended order, whose wiki source didn't place them, but
-# they can be added to tree_order (the Tree order page lists them). Costs as the game shows them; a bought node
-# showed "Unlocked | N". Not located yet: Land Lord, Astral Sword, Astral Blessing and Daily Silver Bonus, Astral
-# upgrades that only show once Astral Slayer (500 M SP) is bought (wiki, Ultra Ascension page).
-NODES |= {
-    "Magic Beetle Box": Node((537, 364), 30_000_000_000),
-    "Cheap Cooldown": Node((243, 242), 25),
-    "Boost Kill": Node((177, 272), 10),
-    "Chemical X": Node((367, 452), 9_000_000_000),
-    "Unique Soul Vase": Node((397, 452), 65_000_000_000),
-    "Mirror Force": Node((537, 482), 40_000_000_000_000),
-    "Silver Spirit": Node((397, 572), 50_000_000_000_000),
-    "Shadow Essence": Node((367, 602), 50_000_000_000_000_000),
-    "The Eye of Providence": Node((567, 394), 3_000_000_000_000),
-    "Cyan Ore": Node((567, 454), 40_000_000_000_000),
-    "Board The Platforms": Node((427, 544), 1_500_000_000),
-    "Bad-Tempered": Node((337, 564), 50_000_000_000),
-    "Monolith": Node((117, 272), 15),
-    "Rare Soul Vase": Node((397, 424), 700_000_000),
-    "Cleric's Staff": Node((367, 574), 600_000_000),
-    "Book of Efficiency VI": Node((147, 562), 100_000_000_000_000),
-    "Triple Silvers": Node((537, 394), 20_000_000_000),
-    "Uncontrolled Anger": Node((307, 592), 10_000_000_000),
-    "Reincarnation": Node((507, 424), 2_500_000_000),
-    "Augmented Soul Gatherer": Node((207, 304), 50),
-    "Permanent Slayer": Node((147, 182), 2),
-    "Generations": Node((537, 454), 10_000_000_000_000),
-    "Stones of Time": Node((117, 184), 5),
-    "Souls Surge I": Node((477, 394), 3_000_000_000),
-    "Endless Aggression": Node((307, 534), 15_000_000_000),
-    "Mining Jewels": Node((307, 184), 10),
-    "Soul Reaper": Node((147, 208), 5),
-    "Souls Surge II": Node((507, 392), 5_000_000_000),
-    "Bonus Stage 3": Node((397, 544), 500_000_000),
-    "Random Box Magnet": Node((243, 274), 15),
-    "True Idle Slayer": Node((177, 224), 5),
-    "Sword Edge": Node((145, 244), 15),
-    "Blue Ore": Node((337, 208), 20),
-    "Red Ore": Node((277, 208), 30),
-    "Soul Gatherer Bundle": Node((177, 184), 4),
-    "Gold Hammer": Node((427, 362), 180_000_000),
-    "Boost Coin": Node((243, 208), 25),
-    "Wander's Path": Node((507, 452), 1_000_000_000_000),
-    "Ancient Slayer": Node((207, 272), 25),
-    "Slowmo Bonus": Node((277, 288), 40),
-    "The Chosen One": Node((427, 420), 650_000),
-    "Special Random Box Magnet": Node((347, 152), 25),
-    "Golden Tooth": Node((337, 522), 150_000_000),
-    "Souls Bonus": Node((209, 242), 5),
-    "Reinvest": Node((149, 152), 8),
-    "Permanent Quests": Node((207, 206), 3),
-    "Portal Dominum": Node((377, 173), 5_000_000, "top"),
-}
+# Not located yet: Land Lord, Astral Sword, Astral Blessing and Daily Silver Bonus, Astral upgrades that only show
+# once Astral Slayer (500 M SP) is bought (wiki, Ultra Ascension page), and the later sections' other nodes.

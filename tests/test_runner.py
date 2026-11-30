@@ -146,6 +146,38 @@ def test_ascend_bonus_is_sampled_on_the_slow_tick_after_its_interval(game, fake,
     assert "Ascend bonus not shown" in event_names()  # the fake screen has no ascension panel
 
 
+
+def test_the_ascend_bonus_is_sampled_right_after_a_start(game, fake, jumper, monkeypatch) -> None:
+    # 2026-11-19: restarted three times in 75 minutes, each start put the sample off 3 minutes; at 15:52 the panel
+    # showed +50.3 % (the threshold is 5 %) while the bot went shopping.
+    runner = Runner(game, replace(Settings(), ascend_bonus_sample_minutes=3), jumper)
+    sampled = []
+    monkeypatch.setattr(runner.shop, "sample_ascend_bonus", lambda keep_open_at=None: sampled.append(fake.t))
+    fake.t += 6_000
+    runner.tick()
+
+    assert sampled
+
+
+def test_a_sample_cut_short_is_taken_again_on_the_next_slow_check(game, fake, jumper, monkeypatch) -> None:
+    # 15:51:50: the sample lost the focus; the next one would have waited 3 minutes.
+    runner = Runner(game, replace(Settings(), ascend_bonus_sample_minutes=3), jumper)
+    sampled = []
+
+    def sample(keep_open_at=None):
+        sampled.append(fake.t)
+        if len(sampled) == 1:
+            raise GameUnavailable("the game window is not focused")
+
+    monkeypatch.setattr(runner.shop, "sample_ascend_bonus", sample)
+    fake.t += 6_000
+    with pytest.raises(GameUnavailable):
+        runner.tick()
+    fake.t += 6_000
+    runner.tick()
+
+    assert len(sampled) == 2
+
 @pytest.mark.parametrize(("bonus", "ascends"), [(12.0, True), (10.0, True), (8.0, False), (None, False)])
 def test_auto_ascend_when_the_sampled_bonus_reaches_its_percent(game, fake, jumper, monkeypatch,
                                                                 bonus: float | None, ascends: bool) -> None:
@@ -782,6 +814,7 @@ def test_check_game_settings_now_while_the_bot_runs(game, fake, jumper, monkeypa
     runner = Runner(game, Settings(), jumper)
     fake.t += 6_000
     runner.tick()
+    runner.last_slow = fake.t  # the start's checks (settings, bonus sample, minions) take seconds of the clock
     runner.settings_request.set()
     fake.t += 1_000
     runner.tick()  # only at the slow check

@@ -37,6 +37,7 @@ PRESTIGE_BUTTON_HEIGHT = 64
 # Each claim floats "N earned / Ascend to claim them" up over the rows above for ~2.4 s (live 2026-11-03): a button
 # under it isn't whole, so on 10-30 a send and a claim went unseen.
 EARNED_TEXT_MS = 2500
+NO_TAB = 0x3E260A  # the ascension panel's tab bar where a tab isn't unlocked
 # How often that wait looks for a Random Box beside the panel: one shows there for ~3 s (actions.box_beside_panel).
 BOX_POLL_MS = 250
 # "241 M available": a suffixed amount. The game wrote 9,482,458 in full (tree header 2026-10-30), so a suffixed one is
@@ -241,6 +242,12 @@ def send_minions(game: Game) -> Visit:
     sent: list[int] = []
     if not open_ascension_tab(game):
         close_panel(game)  # exit
+        return Visit(sent, bonus=False)
+    # After an Ultra Ascension the tab only comes back with the Minions node: its place in the tab bar is empty
+    # (3E260A, 50 black box frames of 2026-11-19). Clicking there twice cost 4.5 s a visit and a problem mark.
+    if game.pixel_is(332, 676, NO_TAB, quiet=True) and game.pixel_is(310, 692, NO_TAB, quiet=True):
+        event("Minions not unlocked")
+        close_panel(game)
         return Visit(sent, bonus=False)
     for attempt in range(2):
         if attempt:

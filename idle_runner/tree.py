@@ -3,22 +3,24 @@
 Measured 2026-10-26: the tree keeps its last pan and zoom, but at
 its minimum zoom it is centred, so the routine zooms all the way out first and then finds where the tree is
 (it moves when more of it shows: find_layout).
+
+One look at the tree there tells every node's state (`read`, measured 2026-11-19): bought, buyable with the SP
+there is, can be bought but costs more, or locked (a prerequisite is missing). The order is `Settings.tree_order`
+(by default the wiki's, see tree_nodes.py): bought and locked nodes are skipped without touching them, the first
+buyable one is bought and the tree read again from the start of the order (a purchase may unlock an earlier
+node), and a node that costs more than there is stops the routine, so SP is saved in that order. The four nodes
+the header covers at minimum zoom are read through it and bought from the "top" layout, only once they show
+green. Before, every node in the order was hovered and opened, about 1 s each: 57 s right after an Ultra
+Ascension (2026-11-19).
+
 Clicking a node ("Buy on Click" off) opens a modal whose pixel at (468, 571) tells its state: green = Buy
 (the prerequisites are met, not necessarily the SP), red = one wide button, "Can't buy yet" (a
 prerequisite is missing) or "Close" (bought); the wider text tells them apart, in English and Spanish.
-
-The order is `Settings.tree_order` (by default the wiki's, see tree_nodes.py), which doesn't follow the
-tree's links: a node whose prerequisite comes later is skipped until a purchase may have unlocked it. A
-node that can be bought but costs more SP than there is stops the routine, so SP is saved in that order.
 
 **Buy without enough SP offers to pay the difference with jewels**, bought with real money (2026-10-26).
 So Buy is clicked only after the node's tooltip showed its cost in green (enough SP), and that offer is
 closed at once if it shows anyway. Its jewel button needs its "I understand" box ticked first; nothing in
 the bot clicks that box.
-
-The nodes seen bought are remembered in state.json between starts (2026-10-28: a Start walked the whole
-order again, 23 s). Every run first opens the last one remembered, read-only: an Ultra Ascension resets the
-tree, and then that node shows Buy again and the memory is dropped.
 """
 from collections.abc import Sequence
 from pathlib import Path
@@ -29,7 +31,6 @@ from idle_runner.actions import PANEL_X_RED, TAB_SELECTED, close_panel, open_asc
 from idle_runner.game import Game
 from idle_runner.log import event
 from idle_runner.png import read_png
-from idle_runner.state import load_state, update_state
 from idle_runner.tree_nodes import NODES
 
 MODAL_STATE = (468, 571)
@@ -49,6 +50,41 @@ TOP_SLACK = 371  # the "top" layout pans 371 px either way from where it was sur
 # place, few or all nodes bought, some dimmed by a modal), 0.66-1.00 for "top" on 4; at most 0.06 on 26 frames
 # without the tree, and 0.25 for "top" out of reach.
 MATCH = 0.4
+# A node's disc at minimum zoom (radius 9 px around its centre; measured 2026-11-19 on the 40 nodes the bot had
+# opened as locked that day, on the bought and green ones, and on a frame of 2026-11-17): between the icon and
+# the rim it is filled DA00AE once bought and 34A953 when the SP there is buys it (both darker under the header):
+# 33-128 such pixels against at most 15 and 2 in any other node. A node that can be bought but costs more is
+# drawn opaque in its own colour (6B6E73 grey, 0B4CC0 blue, orange), a locked one at about 31% opacity, which
+# flattens the brightness range inside the disc: 143-255 opaque, 39-100 locked. A bought parent's magenta link may run
+# over a locked node to its centre (CB5DD2 there, Orange and Yellow Ore live at 15:39): magenta-hued pixels are left
+# out of that range (without that, 127 for a locked node; 23 frames of 15:38-15:39 and the 14:32 orange nodes).
+_dy, _dx = np.mgrid[-13:14, -13:14]
+_r = np.hypot(_dx, _dy)
+DISC = _r <= 9
+FILL = (_r >= 6) & DISC
+FILL_PIXELS = 24
+OPAQUE_RANGE = 121
+TREE_AREA = (8, 31, 647, 750)  # the panel's client x 0-639, the whole window's height
+# After a purchase the game floats the node's name across the tree in big A675FE letters, from 1.1 s to about
+# 2.5 s after Buy (black box 2026-11-19 13:54:47; live at 14:32:25 they covered Doomed and Mega Horde): 658-3590
+# such pixels below the header (client y 110-619), against 27-127 in icons.
+BANNER = (0xA6, 0x75, 0xFE)
+BANNER_PIXELS = 300
+
+
+def node_state(patch: np.ndarray) -> str:
+    """"bought", "buyable" (enough SP), "available" (its prerequisites met, not enough SP) or "locked", from the
+    27x27 pixels around a node's centre at minimum zoom."""
+    p = patch.astype(int)
+    r, g, b = p[FILL].T
+    if ((r > 2 * g + 50) & (b > 2 * g + 40)).sum() >= FILL_PIXELS:
+        return "bought"
+    if ((g > r + 30) & (g > b + 8)).sum() >= FILL_PIXELS:
+        return "buyable"
+    disc = p[DISC]
+    r, g, b = disc.T
+    brightness = disc[~((r > g + 60) & (b > g + 60))].mean(axis=1)  # not a link's magenta
+    return "available" if brightness.max() - brightness.min() >= OPAQUE_RANGE else "locked"
 
 
 def edges(rgb: np.ndarray) -> np.ndarray:
@@ -91,62 +127,103 @@ LAYOUTS = {  # name: (the piece's edges, its AutoIt top-left corner where survey
 
 
 class Tree:
-    def __init__(self, game: Game, order: Sequence[str], state: Path | None = None) -> None:
+    def __init__(self, game: Game, order: Sequence[str]) -> None:
         self.game = game
         self.order = order  # node names from tree_nodes.NODES (Settings.tree_order)
-        self.state = state  # state.json, where `bought` is kept between starts
-        # Nodes seen bought, in that order, so they aren't clicked again. Names no longer in NODES are dropped.
-        remembered = load_state(state).get("tree_bought")
-        self.bought: list[str] = [n for n in remembered if isinstance(n, str) and n in NODES] \
-            if isinstance(remembered, list) else []
-        # Nodes seen locked ("Can't buy yet") since the last purchase: only a purchase unlocks a node.
         self.layout = "min"  # the tree's zoom (Node.layout), set by show_layout
         # How far right and down of where it was surveyed each layout was found; None: not found.
         self.offset: dict[str, tuple[int, int] | None] = {}
+        # Nodes that looked available but whose modal said "Can't buy yet", while the tree showed `self.seen`
+        # bought: nothing unlocks them until another node is bought.
         self.locked: set[str] = set()
+        self.seen: frozenset[str] = frozenset()
 
     def buy(self) -> None:
-        """Buy nodes in the order until one can't be bought. Leaves the panel open: the runner sends the minions
-        right after, and send_minions closes it (reopening it at once was lost on every start, 2026-10-28)."""
+        """Buy nodes in the order until one costs more SP than there is. Leaves the panel open: the runner sends the
+        minions right after, and send_minions closes it (reopening it at once was lost on every start, 2026-10-28)."""
         if not self.open_tree():
             close_panel(self.game)
             return
-        if self.bought and not self.still_bought(self.bought[-1]):
-            event("Tree memory cleared", node=self.bought[-1])
-            self.bought.clear()
+        clicked = None  # the node whose Buy was clicked last
+        while (states := self.read()) is not None:
+            if clicked and not self.took(clicked, states):
+                return
+            if (seen := frozenset(n for n, state in states.items() if state == "bought")) != self.seen:
+                self.seen, self.locked = seen, set()
+            name = self.next_node(states)
+            if name is None or not self.buy_node(name):
+                return
+            clicked = name
+            if self.layout == "min":  # the pointer off the tree for the next look, and where the tree is now
+                self.offset["min"] = self.find_layout("min")
+            else:
+                self.show_layout("min")  # back from "top"
+        event("Tree stopped", node=next(iter(self.order), ""), reason="layout not found")
+        self.game.save_frame("tree-layout-not-found")
+
+    def read(self) -> dict[str, str] | None:
+        """The state of every node in the order (node_state) from one look at the tree at minimum zoom, where
+        show_layout found it; the "top" nodes where they show under the header. None if it wasn't found."""
+        if (offset := self.offset.get("min")) is None:
+            return None
+        g = self.game
+        deadline = g.now() + 2000
+        frame = g.grab(*TREE_AREA)
+        while (frame[110:620] == BANNER).all(axis=2).sum() > BANNER_PIXELS and g.now() < deadline:
+            g.sleep(200)  # the name of the node just bought floats over the tree
+            frame = g.grab(*TREE_AREA)
+        states = {}
         for name in self.order:
-            if name in self.bought or name in self.locked:
-                continue
             node = NODES[name]
-            if node.layout != self.layout:
-                self.show_layout(node.layout)
-            if (point := self.point(name)) is None:
-                event("Tree stopped", node=name, reason="layout not found")
-                self.game.save_frame("tree-layout-not-found")
-                break
-            if not self.buy_node(name, point):
-                break
-        update_state(self.state, tree_bought=self.bought)
+            x, y = node.header or node.point
+            x, y = x + offset[0] - TREE_AREA[0], y + offset[1] - TREE_AREA[1]
+            states[name] = node_state(frame[y - 13:y + 14, x - 13:x + 14])
+        return states
+
+    def next_node(self, states: dict[str, str]) -> str | None:
+        """The first node in the order to buy now, or None. Stops at one that can be bought but costs more SP
+        than there is (opened first: if it is locked after all, it is skipped)."""
+        for name in self.order:
+            state = states[name]
+            if state in ("bought", "locked") or name in self.locked:
+                continue
+            if NODES[name].layout == "top" and state != "buyable":
+                # ponytail: under the header the opacity can't be told, so no SP is saved for a "top" node (Map
+                # 150 SP, Portal Dominum 5 M); measure it there if one ever matters.
+                continue
+            if state == "buyable":
+                return name
+            if (modal := self.peek(name)) != "locked":  # wait for the SP, in the wiki's order
+                event("Tree stopped", node=name, reason="not enough SP" if modal in ("buy", "poor") else "no modal")
+                return None
+        return None
+
+    def peek(self, name: str) -> str | None:
+        """Open a node at minimum zoom and close it again, never pressing Buy: its modal's state (Tree.modal). A
+        node that only looked available is remembered in `locked`."""
+        state = self.open_modal(self.point(name))
+        if state == "locked":
+            self.locked.add(name)
+            event("Tree node locked", node=name)
+        if state == "buy":
+            self.close_modal(758, 582)  # Close
+        elif state:
+            self.close_modal(648, 582)  # the wide "Close" / "Can't buy yet" / "Not enough"
+        return state
+
+    def took(self, name: str, states: dict[str, str]) -> bool:
+        """Whether the tree shows the node whose Buy was clicked as bought now."""
+        if states[name] == "bought":
+            event("Tree node bought", node=name)
+            return True
+        event("Tree node not bought", node=name)  # not enough SP, most likely
+        self.game.save_frame("tree-not-bought")
+        return False
 
     def point(self, name: str) -> tuple[int, int] | None:
         """Where the node is on screen; None in a layout that wasn't found."""
         (x, y), offset = NODES[name].point, self.offset.get(NODES[name].layout)
         return None if offset is None else (x + offset[0], y + offset[1])
-
-    def still_bought(self, name: str) -> bool:
-        """Open the node's modal and close it again, never pressing Buy: True if it shows bought (or can't be
-        checked: a layout that wasn't found keeps the memory)."""
-        node = NODES[name]
-        if node.layout != self.layout:
-            self.show_layout(node.layout)
-        if (point := self.point(name)) is None:
-            return True
-        state = self.open_modal(point)
-        if state == "buy":
-            self.close_modal(758, 582)  # Close
-        elif state:
-            self.close_modal(648, 582)  # the wide "Close" / "Can't buy yet"
-        return state == "bought"
 
     def show_layout(self, layout: str) -> None:
         """Zoom the tree to one of its two layouts (Node.layout) and find where it is (find_layout). "min": all
@@ -211,50 +288,33 @@ class Tree:
         g.save_frame("tree-not-shown")
         return False
 
-    def buy_node(self, name: str, point: tuple[int, int]) -> bool:
-        """Buy one node if it isn't bought yet. False when the routine must stop here."""
+    def buy_node(self, name: str) -> bool:
+        """Click Buy on a node the tree shows green, once its tooltip shows the cost in green too. True when Buy
+        was clicked and no jewel offer showed: the next look at the tree tells whether it took."""
         g = self.game
+        if NODES[name].layout != self.layout:
+            self.show_layout(NODES[name].layout)
+        if (point := self.point(name)) is None:
+            event("Tree stopped", node=name, reason="layout not found")
+            g.save_frame("tree-layout-not-found")
+            return False
         tooltip = self.tooltip(point)
-        if tooltip == "unlocked":
-            self.bought.append(name)
-            return True
-        state = self.open_modal(point)
-        if state == "bought":
-            self.bought.append(name)
-            return self.close_modal(648, 582)  # its wide "Close" button
-        if state == "locked":  # a prerequisite comes later in the wiki's order: go on
-            self.locked.add(name)
-            event("Tree node locked", node=name)
-            return self.close_modal(648, 582)  # "Can't buy yet"
-        if state != "buy":
-            event("Tree stopped", node=name, reason="no modal")
-            g.save_frame("tree-stopped")
-            return False
-        if tooltip == "not enough":  # wait for the SP, in the wiki's order
-            event("Tree stopped", node=name, reason="not enough SP")
-            self.close_modal(758, 582)  # Close
-            return False
-        if tooltip != "enough":  # the tooltip's cost wasn't read: never Buy blind
-            event("Tree stopped", node=name, reason="cost not read")
+        if tooltip != "enough":  # never Buy blind: the jewel offer
+            event("Tree stopped", node=name, reason="not enough SP" if tooltip == "not enough" else "cost not read")
             g.save_frame("tree-cost-not-read")
-            self.close_modal(758, 582)  # Close
+            return False
+        state = self.open_modal(point)
+        if state != "buy":
+            event("Tree stopped", node=name, reason="not enough SP" if state == "poor" else "no modal")
+            g.save_frame("tree-stopped")
+            if state:
+                self.close_modal(648, 582)
             return False
         g.click(534, 582)  # Buy
         if self.jewel_offer_closed(name):
             return False
-        if self.wait_modal_gone() and self.open_modal(point) == "bought":  # check it took
-            self.bought.append(name)
-            self.locked.clear()  # it may have unlocked nodes earlier in the order
-            event("Tree node bought", node=name)
-            return self.close_modal(648, 582)
-        event("Tree node not bought", node=name)  # not enough SP, most likely
-        g.save_frame("tree-not-bought")
-        state = self.modal()
-        if state == "buy":
-            self.close_modal(758, 582)  # Close
-        elif state:
-            self.close_modal(648, 582)
-        return False
+        self.wait_modal_gone()
+        return True
 
     def tooltip(self, point: tuple[int, int]) -> str | None:
         """Hover the node and read its tooltip: "enough" (cost in green), "not enough" (in red), "unlocked"
@@ -321,11 +381,15 @@ class Tree:
         return False
 
     def modal(self) -> str | None:
-        """"buy", "locked", "bought", or None when no modal shows."""
+        """"buy", "poor" (not enough SP), "locked", "bought", or None when no modal shows."""
         g = self.game
         if g.pixel_is(*MODAL_STATE, BUY_GREEN):
             return "buy"
         if g.pixel_is(*MODAL_STATE, MODAL_RED):
+            # With no SP at all the button is a wide red "Not enough" followed by the SP icon, as wide as "Can't
+            # buy yet" (live 2026-11-19 14:46:52, 0 SP: 100 icon pixels at y 575-589; none in the other buttons).
+            if (g.grab(428, 570, 868, 592) == SP_ICON).all(axis=2).sum() >= 20:
+                return "poor"
             # The button's white text, measured 2026-10-28: "Close" 61 px wide, "Cerrar" 79; "Can't buy yet"
             # about 170 (from the font's letters), "No se puede comprar todavía" 370.
             columns = np.nonzero((g.grab(428, 576, 868, 588) > 200).all(axis=2).any(axis=0))[0]

@@ -152,6 +152,8 @@ def dump_settings(s: Settings) -> str:
         lines += ["", f"[{section}]"]
         for key in keys:
             value = getattr(s, key)
+            if value == RECOMMENDED_ORDER:  # left out, so a later version's recommended order applies
+                continue
             if isinstance(value, tuple):  # one name per line
                 lines += [f"{key} = ["] + [f"    {json.dumps(item)}," for item in value] + ["]"]
                 continue

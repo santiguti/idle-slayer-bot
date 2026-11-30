@@ -37,7 +37,7 @@ def test_the_window_starts_with_a_bad_config(window) -> None:
     app = window('[tree]\ntree_order = ["Moon Boots"]\n')
 
     assert "Moon Boots" in app.settings_page.message.cget("text")
-    assert app.settings_page.settings.tree_order[0] == "Village Key"  # the defaults
+    assert app.settings_page.settings.tree_order[0] == "Permanent Slayer"  # the defaults
     assert app.nav["Settings"].cget("style") == "Current.Nav.TButton"
 
 

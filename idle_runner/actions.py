@@ -33,7 +33,11 @@ def box_on_screen(game: Game) -> bool:
     The player only gets it by jumping into it, so shopping stops while one is up. The top-centre
     bonus ("Silver Box Collected") sends 5 of them in a row. The orange one carries a sword and was
     found in the 2026-10-23 recording (its sword has 51 slate pixels, below the silver threshold).
+    With the ascension panel open only the run beside it counts: the tree's bought sword icons have 135 pixels of
+    the orange box's frame (2026-11-19 15:48, the panel left open after a tree run).
     """
+    if game.pixel_is(538, 681, PANEL_X_RED, quiet=True):
+        return box_beside_panel(game)
     return _box_in(game.grab(8, 131, 797, 510))  # client (0, 100)-(789, 479)
 
 

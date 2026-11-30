@@ -1,5 +1,6 @@
-"""What the bot remembers between starts, in `state.json` next to config.toml: the tree nodes it saw bought
-(`tree_bought`) and the day the game's settings were last found right (`settings_ok_date`). Losing it costs
+"""What the bot remembers between starts, in `state.json` next to config.toml: the day the game's settings were
+last found right (`settings_ok_date`). Until 2026-11-19 also the tree nodes seen bought (`tree_bought`, now read
+from the tree itself; old files keep the key, unused). Losing it costs
 only time: a missing or unreadable file is an empty state."""
 import json
 import os

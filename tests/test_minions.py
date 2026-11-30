@@ -118,20 +118,19 @@ def test_a_send_without_effect_is_not_clicked_again(game, fake, monkeypatch, eve
 
 
 def test_nothing_is_clicked_without_the_minions_tab(game, fake, event_names) -> None:
-    # After an Ultra Ascension there is no Minions tab until the node is bought again: (332, 680) is the
-    # empty tab bar (3E260A), and clicks meant for minions would land in the tree.
+    # After an Ultra Ascension there is no Minions tab until the node is bought again: its place in the tab bar is
+    # empty, 3E260A (50 black box frames of 2026-11-19). Clicking it twice cost 4.5 s a visit and a problem mark.
     def act(action: tuple) -> None:
         if action == ("click", 95 - 8, 90 - 31):
             fake.paint(538, 681, 0xAD1111)
             fake.paint(260, 480, 0x58188D)
-        elif action == ("click", 332 - 8, 680 - 31):
-            fake.paint(332, 676, 0x3E260A)
+            fake.paint(302, 662, 0x3E260A, w=60, h=36)
 
     fake.on_action = act
     send_minions(game)
 
-    assert fake.clicks() == [(95, 90), (93, 680), (332, 680), (332, 680), (570, 694)]  # retried once
-    assert "Minions tab not shown" in event_names()
+    assert fake.clicks() == [(95, 90), (93, 680), (570, 694)]
+    assert "Minions not unlocked" in event_names() and "Minions tab not shown" not in event_names()
 
 
 def test_a_tab_without_known_buttons_is_kept_for_a_look(game, fake, monkeypatch, events) -> None:

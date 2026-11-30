@@ -170,3 +170,9 @@ def test_minion_divinities_are_off_by_default(tmp_path) -> None:
     settings = load_settings(path)
 
     assert settings.work_benefits and not settings.improved_work_conditions and not settings.greeks_blessing
+
+
+def test_the_recommended_order_is_not_saved_so_it_follows_new_versions() -> None:
+    # Saving every setting froze the order of 2026-10-28 in Santi's config: the wiki's order of 2026-11-19 never
+    # reached the bot, which bought Portal Traveler before Soul Reaper after an Ultra Ascension.
+    assert "tree_order" not in dump_settings(Settings())

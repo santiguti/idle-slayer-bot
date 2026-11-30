@@ -69,7 +69,7 @@ class Runner:
         self.jumper = jumper
         self.state = state  # state.json: what the bot remembers between starts
         self.shop = Shop(game)
-        self.tree = Tree(game, settings.tree_order, state)
+        self.tree = Tree(game, settings.tree_order)
         self.tree_due = settings.auto_buy_tree  # once at start: the user may have ascended by hand
         self.minions_due = True  # once at start too: the node may have been bought by hand
         self.settings_due = True  # the in-game settings the bot needs, at the first start of the day
@@ -81,7 +81,8 @@ class Runner:
         self.last_slow = now
         self.timer_buy = now
         self.timer_ascend = now
-        self.timer_bonus_sample = now
+        # Sampled at the first slow check: each start put it off a full interval (2026-11-19, +50 % left waiting).
+        self.timer_bonus_sample = float("-inf")
         self.buy_minutes: float = settings.auto_buy_minutes  # $iAutoBuyTempTimer
         self.portal_count = settings.circle_portals_count
         self.last_rage = -RAGE_HOLDOFF_MS  # when the last horde was raged at
@@ -238,10 +239,10 @@ class Runner:
             if (s.ascend_bonus_sample_minutes
                     and g.now() - self.timer_bonus_sample > s.ascend_bonus_sample_minutes * 60_000
                     and self._clear_of_boxes("ascend_bonus_sample")):
-                self.timer_bonus_sample = g.now()
                 keep_open = s.auto_ascend_percent if s.auto_ascend and s.auto_ascend_percent else None
                 bonus = self._routine("ascend_bonus_sample",
                                       lambda: self.shop.sample_ascend_bonus(keep_open_at=keep_open))
+                self.timer_bonus_sample = g.now()  # only once it was read: one cut short is taken again
             # Not in the original: also ascend once the bonus reaches auto_ascend_percent (the wiki's rule).
             reached = bool(s.auto_ascend_percent) and bonus is not None and bonus >= s.auto_ascend_percent
             # When the bonus is reached the sample left the panel open for this: no new panel, so no box check.

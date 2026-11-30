@@ -28,12 +28,12 @@ auto_buy_tree = false                    # buy Ascension Tree nodes (spends SP) 
 language = "auto"                        # the window's language: "auto" (the system's), "en" or "es"
 
 [tree]
-# Nodes the bot buys, in this order. Omitted = the recommended order (the wiki's, 110 nodes: see
+# Nodes the bot buys, in this order. Omitted = the recommended order (the wiki's, all 161 nodes: see
 # RECOMMENDED_ORDER in idle_runner/tree_nodes.py, which also lists every valid name). A node that isn't
-# listed is never bought; a node you own already costs under a second to skip. Example:
+# listed is never bought; bought and locked nodes are skipped from one look at the tree. Example:
 # tree_order = [
-#     "Village Key",
-#     "Idle Earrings I",
+#     "Permanent Slayer",
+#     "Soul Gatherer Bundle",
 #     "Portals",
 # ]
 

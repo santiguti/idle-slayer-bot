@@ -22,6 +22,17 @@ def test_floating_box_is_detected(game, fake, name: str, expected: bool) -> None
     assert box_on_screen(game) is expected
 
 
+
+def test_the_open_ascension_tree_is_not_a_box(game, fake) -> None:
+    # Black box 2026-11-19 15:48:41: after the tree run the panel stayed open on the tree; its bought nodes' sword
+    # icons have 135 pixels of the orange box's frame. Every shop visit stopped "for a Random Box" and the minions
+    # visit, which closes the panel, was postponed for it again and again.
+    fake.frame[:] = read_png(FIXTURES / "tree-panel-open.png")
+    assert box_on_screen(game) is False
+
+    fake.frame[100:480, 640:1280] = read_png(FIXTURES / "beside-panel-orange.png")  # a box flying in beside it
+    assert box_on_screen(game) is True
+
 @pytest.mark.parametrize(("name", "expected"), [
     ("beside-panel-silver", True),   # black box 2026-11-12 00:36:15, the Minions tab open on the left
     ("beside-panel-orange", True),   # 00:43:42, the sword box flying in
