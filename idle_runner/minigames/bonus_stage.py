@@ -277,6 +277,22 @@ def stage_fail(game: Game, n: int) -> bool:
     return False
 
 
+# The icon above "Swipe to Start", as (x, y, colour). The original's yellow icon:
+OLD_ICON = ((660, 254, 0xFFE737), (638, 236, 0xFFBB31))
+# A game update (reported 2026-12-11, issue #2) replaced it with a cyan Bonus Sphere, and the bot no longer saw any
+# bonus stage. Measured 2026-12-18 on the blackbox: in all 723 frames of three recorded BS1 starts, the same two
+# pixels are the sphere's light rim 25E2CD and its dark body 0D2030. Those two blues are common in the stages
+# themselves (S4_SYNC waits for 0D2030), so the green handle must show too.
+SPHERE_ICON = ((660, 254, 0x0D2030), (638, 236, 0x25E2CD))
+
+
+def start_screen_showing(game: Game) -> bool:
+    """True while a bonus stage's start screen ("Swipe to Start") is up, with the old icon or the new sphere."""
+    if all(game.pixel_is(x, y, color) for x, y, color in OLD_ICON):
+        return True
+    return all(game.pixel_is(x, y, color) for x, y, color in SPHERE_ICON) and slider_showing(game)
+
+
 def stage_number(game: Game) -> int:
     """Which bonus stage the start screen ("Swipe to Start") belongs to, read before the swipe.
 
