@@ -58,12 +58,18 @@ class SettingsPage(ttk.Frame):
         self.config_path, self.on_saved = config_path, on_saved
         self.settings = Settings()
         self.load_error = ""
+        ignored: list[str] = []
         try:
             if config_path.exists():
-                self.settings = load_settings(config_path)
+                self.settings = load_settings(config_path, ignored)
         except ValueError as exc:  # also covers a TOML syntax error
             self.load_error = t("{problem}. These are the defaults; changing a setting saves them over {file}.",
                                 problem=friendly(str(exc)), file=config_path.name)
+        # The window writes every setting it knows: one it doesn't is gone at the next save, so say so.
+        self.ignored_warning = t(
+            "{file} has settings this version doesn't know, from a newer version or misspelt: {settings}. The bot "
+            "ignores them, and changing a setting here removes them from the file.",
+            file=config_path.name, settings=", ".join(ignored)) if ignored and not self.load_error else ""
         self.saved_mtime = mtime(config_path)
         self.tree_order = self.settings.tree_order
         self.vars: dict[str, tk.Variable] = {}
@@ -87,7 +93,10 @@ class SettingsPage(ttk.Frame):
             for key, field in FIELDS.items():
                 if field.card == card:
                     self.add_field(body, key, field)
-        self.show_message(self.load_error, "Error")
+        if self.ignored_warning:
+            self.show_message(self.ignored_warning, "Warning")
+        else:
+            self.show_message(self.load_error, "Error")
         self.update_dependents()
 
     def add_field(self, body: ttk.Frame, key: str, field: Field) -> None:

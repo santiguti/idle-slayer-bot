@@ -146,6 +146,12 @@ de bonus de MpS, o cada 30 minutos como máximo (Configuración, Ascensión)."""
     "Start the bot first: it buys while it runs.": "Primero inicia el bot: compra mientras está en marcha.",
     "{problem}. These are the defaults; changing a setting saves them over {file}.":
         "{problem}. Estos son los valores por defecto; al cambiar uno se guardan sobre {file}.",
+    "{file} has settings this version doesn't know, from a newer version or misspelt: {settings}. The bot "
+    "ignores them, and changing a setting here removes them from the file.":
+        "{file} tiene ajustes que esta versión no conoce, de una versión más nueva o mal escritos: {settings}. "
+        "El bot los ignora, y al cambiar un ajuste aquí se quitan del archivo.",
+    "config.toml settings ignored (from a newer version, or misspelt): {settings}":
+        "Ajustes de config.toml ignorados (de una versión más nueva, o mal escritos): {settings}",
     "“{label}” must be a number, not {value}": "“{label}” tiene que ser un número, no {value}",
     "{file} changed outside this window. Replace those changes with the settings shown here?\n\n"
     "(No: close the window and open it again to see them.)":

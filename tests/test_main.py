@@ -11,10 +11,23 @@ from tests.fakes import FakeBackend
 
 def test_invalid_config_is_reported_cleanly(tmp_path, capsys) -> None:
     config = tmp_path / "config.toml"
-    config.write_text("[general]\nbogus = 1\n", encoding="utf-8")
+    config.write_text("[general]\njump_interval_ms = \"fast\"\n", encoding="utf-8")
 
     assert main_module.main(["run", "--config", str(config)]) == 1
-    assert "unknown setting 'bogus'" in capsys.readouterr().err
+    assert "'jump_interval_ms' must be int" in capsys.readouterr().err
+
+
+def test_unknown_settings_are_a_warning_not_an_error(tmp_path, capsys) -> None:
+    config = tmp_path / "config.toml"
+    config.write_text("[general]\nrage_when_ready = true\nauto_buy_minutes = 2.5\n", encoding="utf-8")
+    ignored: list[str] = []
+
+    settings = main_module.read_settings(config, ignored)
+    assert settings is not None and settings.auto_buy_minutes == 2.5
+    assert ignored == ["rage_when_ready"]
+    assert "warning:" in (err := capsys.readouterr().err) and "rage_when_ready" in err
+    main_module.read_settings(config, warn=False)  # the black box: its bot already warned
+    assert capsys.readouterr().err == ""
 
 
 def test_runtime_value_errors_are_not_reported_as_config_errors(tmp_path, monkeypatch) -> None:
