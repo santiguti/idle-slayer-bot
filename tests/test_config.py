@@ -48,9 +48,21 @@ def test_the_old_frame_offset_is_ignored(tmp_path) -> None:
     assert "offset" not in dump_settings(s)
 
 
-def test_unknown_key_is_an_error(tmp_path) -> None:
-    with pytest.raises(ValueError, match="unknown setting 'auto_bu_upgrades'"):
-        load_settings(write(tmp_path, "[general]\nauto_bu_upgrades = true\n"))
+def test_unknown_key_is_ignored_and_named(tmp_path) -> None:
+    # 2026-12-18: rage_when_ready, written by a newer build, made the released exe refuse the whole config.
+    ignored: list[str] = []
+    s = load_settings(write(tmp_path, "[general]\nauto_bu_upgrades = false\nrage_when_ready = true\n"
+                                      "auto_buy_minutes = 2.5\n"), ignored)
+
+    assert ignored == ["auto_bu_upgrades", "rage_when_ready"]  # a typo is named too
+    assert s.auto_buy_minutes == 2.5 and s.auto_buy_upgrades is True  # the rest still applies
+
+
+def test_unknown_section_without_known_settings_is_ignored(tmp_path) -> None:
+    ignored: list[str] = []
+    s = load_settings(write(tmp_path, "[pets]\nfeed = true\n[general]\nauto_buy_minutes = 2.5\n"), ignored)
+
+    assert ignored == ["[pets]"] and s.auto_buy_minutes == 2.5
 
 
 def test_wrong_type_is_an_error(tmp_path) -> None:
@@ -81,7 +93,8 @@ def test_example_config_documents_the_defaults() -> None:
     assert load_settings(EXAMPLE) == Settings()
 
 
-def test_unknown_section_is_an_error(tmp_path) -> None:
+def test_misspelt_section_is_an_error(tmp_path) -> None:
+    # It holds a known setting: ignoring it would lose that setting without a word.
     with pytest.raises(ValueError, match=r"unknown section \[generl\]"):
         load_settings(write(tmp_path, "[generl]\nauto_buy_upgrades = true\n"))
 

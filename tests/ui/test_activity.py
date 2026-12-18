@@ -103,6 +103,8 @@ def test_texts() -> None:
         ({"event": "Ascend skipped", "reason": "ascend button not found"},
          ("problem", "Ascend skipped: ascend button not found")),
         ({"event": "Shop click retried", "target": "shop"}, ("problem", "Shop click retried")),
+        ({"event": "Unknown settings ignored", "settings": ["rage_when_ready", "[pets]"]},
+         ("problem", "config.toml settings ignored (from a newer version, or misspelt): rage_when_ready, [pets]")),
     ]:
         assert describe(record, session) == expected, record
 

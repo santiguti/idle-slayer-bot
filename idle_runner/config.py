@@ -73,30 +73,39 @@ SECTIONS: dict[str, tuple[str, ...]] = {
 RETIRED = {"offset_x", "offset_y"}
 
 
-def load_settings(path: Path) -> Settings:
-    """Read a TOML config. Every key is optional; unknown sections or keys, a key in the wrong
-    section, wrong types and bad ranges are errors."""
+def load_settings(path: Path, ignored: list[str] | None = None) -> Settings:
+    """Read a TOML config. Every key is optional. A key or section this version doesn't know is skipped and
+    named in `ignored` ("rage_when_ready", "[newsection]"): a newer version wrote it (a config the bot refused on
+    a downgrade, 2026-12-18), or it's a typo the caller warns about. A section that holds a known key is a
+    misspelt one, so that, a key in the wrong section, wrong types and bad ranges are errors."""
     with path.open("rb") as f:
         data = tomllib.load(f)
     section_of = {key: section for section, keys in SECTIONS.items() for key in keys}
+    skipped: list[str] = []
     values: dict[str, object] = {}
     for section, entries in data.items():
         if not isinstance(entries, dict):
             raise ValueError(f"{path}: '{section}' must be a [section] table")
         if section not in SECTIONS:
-            raise ValueError(f"{path}: unknown section [{section}]")
+            if any(key in section_of for key in entries):  # "[generl]": its settings would be lost unseen
+                raise ValueError(f"{path}: unknown section [{section}]")
+            skipped.append(f"[{section}]")
+            continue
         for key, value in entries.items():
             if key in RETIRED:
                 continue
+            if key not in section_of:
+                skipped.append(key)
+                continue
             # A key repeated in two sections is always in the wrong one at least once.
-            if key in section_of and section_of[key] != section:
+            if section_of[key] != section:
                 raise ValueError(f"{path}: '{key}' belongs in [{section_of[key]}], not [{section}]")
             values[key] = value
+    if ignored is not None:
+        ignored.extend(skipped)
 
     types = {field.name: field.type for field in fields(Settings)}
     for key, value in values.items():
-        if key not in types:
-            raise ValueError(f"{path}: unknown setting '{key}'")
         expected = types[key]
         if get_origin(expected) is tuple:  # tree_order: a TOML array of strings
             if not isinstance(value, list) or not all(isinstance(item, str) for item in value):

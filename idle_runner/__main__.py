@@ -14,7 +14,7 @@ from idle_runner.png import write_png
 from idle_runner.process import self_command, single_instance, stop_on_stdin_eof
 from idle_runner.config import Settings, load_settings
 from idle_runner.game import Game, GameUnavailable, open_backend
-from idle_runner.log import setup_logging
+from idle_runner.log import event, setup_logging
 from idle_runner.repeater import Repeater
 from idle_runner.runner import Runner, install_stop_signals
 from idle_runner.state import state_path
@@ -73,21 +73,30 @@ def run_probe(args: argparse.Namespace) -> int:
     return 0
 
 
-def read_settings(config_path: Path) -> Settings | None:
-    """Load the config, or print why it can't be used and return None."""
+def read_settings(config_path: Path, ignored: list[str] | None = None, warn: bool = True) -> Settings | None:
+    """Load the config, or print why it can't be used and return None. Unknown settings are skipped, with a
+    warning unless `warn` is off (the black box: the bot it runs under warns), and named in `ignored`."""
     if not config_path.exists():
         print(f"error: {config_path} not found; copy config.example.toml to {config_path} and edit it",
               file=sys.stderr)
         return None
+    skipped: list[str] = []
     try:
-        return load_settings(config_path)
+        settings = load_settings(config_path, skipped)
     except ValueError as exc:  # also covers tomllib.TOMLDecodeError
         print(f"error: {exc}", file=sys.stderr)
         return None
+    if skipped and warn:
+        print(f"warning: {config_path}: unknown settings ignored (from a newer version, or a typo): "
+              + ", ".join(skipped), file=sys.stderr)
+    if ignored is not None:
+        ignored.extend(skipped)
+    return settings
 
 
 def run_bot(config_path: Path, stop_on_eof: bool = False) -> int:
-    settings = read_settings(config_path)
+    ignored: list[str] = []
+    settings = read_settings(config_path, ignored)
     if settings is None:
         return 1
     instance = single_instance()
@@ -96,6 +105,8 @@ def run_bot(config_path: Path, stop_on_eof: bool = False) -> int:
         return 1
     log_dir = Path(settings.log_dir)
     setup_logging(log_dir, settings.log_level)
+    if ignored:
+        event("Unknown settings ignored", settings=ignored)
     backend = open_backend(settings.window_name)
     game = Game(backend, tolerance=settings.color_tolerance,
                 frames_dir=log_dir / "frames" if settings.save_frames else None)
@@ -124,7 +135,7 @@ def run_bot(config_path: Path, stop_on_eof: bool = False) -> int:
 
 
 def run_blackbox(config_path: Path, stop_on_eof: bool = False) -> int:
-    settings = read_settings(config_path)
+    settings = read_settings(config_path, warn=False)
     if settings is None:
         return 1
     if not settings.blackbox_fps:

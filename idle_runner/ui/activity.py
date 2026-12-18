@@ -143,6 +143,9 @@ def describe(record: dict, session: Session | None = None) -> tuple[str, str] | 
         return "buy", t("Minions: not enough SP to send one ({cost} SP)", cost=record.get("cost"))
     if name == "Game settings checked":  # a wrong or missing one is a problem of its own
         return None if record.get("wrong") or record.get("missing") else ("state", t("Game settings OK"))
+    if name == "Unknown settings ignored":
+        return "problem", t("config.toml settings ignored (from a newer version, or misspelt): {settings}",
+                            settings=", ".join(map(str, record.get("settings", []))))
     if name == "Game settings check skipped":
         return "state", t("Game settings: already checked today")
     if name == "Tree stopped":

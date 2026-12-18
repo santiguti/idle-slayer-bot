@@ -55,6 +55,14 @@ def test_the_dashboard_follows_the_events(window, tmp_path) -> None:
     assert "Bought 3 upgrades" in app.recent.get("1.0", "end")
 
 
+def test_unknown_settings_are_a_warning_and_the_rest_loads(window) -> None:
+    app = window("[general]\nrage_when_ready = true\nauto_buy_minutes = 4.0\n")
+    page = app.settings_page
+
+    assert "rage_when_ready" in page.message.cget("text") and page.message.cget("style") == "Warning.TLabel"
+    assert page.settings.auto_buy_minutes == 4.0  # not the defaults
+
+
 def test_saving_a_setting_writes_the_config(window, tmp_path) -> None:
     app = window()
     app.settings_page.vars["auto_buy_minutes"].set("4")
