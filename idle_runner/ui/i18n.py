@@ -336,6 +336,7 @@ de bonus de MpS, o cada 30 minutos como máximo (Configuración, Ascensión)."""
     "Confirm dialogue when activating the Portal": "Confirmar diálogo al activar el portal",
     # Problems (blackbox.ANOMALIES)
     "stuck": "Atascado",
+    "Unrecognised start screen": "Pantalla de inicio no reconocida",
     "Sync timeout": "Sincronización agotada",
     "tick_crash": "Error inesperado",
     "repeater_error": "Error del saltador",
