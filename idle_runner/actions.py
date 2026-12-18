@@ -61,6 +61,35 @@ def soul_bonus_active(game: Game) -> bool:
     return game.pixel_search(625, 143, 629, 214, SOUL_BONUS, quiet=True) is not None  # checked every loop
 
 
+# Not in the original. The rage icon sits at the top right, under the souls bar, with an "R" key badge at its bottom
+# right. Ready, it is a bright flame on a red background (RAGE_BACK) inside a darker red frame (RAGE_FRAME). While it
+# cools down (about 10 minutes), a clock wipe darkens it from 12 o'clock and a timer with a dark outline
+# (TIMER_OUTLINE) sits on it: "9m 36s", and a big "9s" at the end. Measured 2026-12-18 on 2,751 blackbox frames: ready
+# exactly from the end of the "9s" until the rage, and never ready with the timer up. Other buff icons share the
+# row and could move the icon along it, so the badge's key top (RAGE_BADGE) finds it. With the shop or a panel open
+# the badge is hidden.
+RAGE_BADGE = 0x6B7C84
+RAGE_BADGE_ROW = (908, 163, 1223, 163)  # client y 132, x 900-1215
+RAGE_BADGE_X = 1136  # the badge's key top with the icon where it was measured (client x 1128)
+RAGE_FRAME = np.array([0x73, 0x02, 0x04], dtype=np.uint8)
+RAGE_BACK = np.array([0x99, 0x03, 0x06], dtype=np.uint8)
+TIMER_OUTLINE = np.array([0x14, 0x0C, 0x1C], dtype=np.uint8)
+
+
+def rage_state(game: Game) -> str | None:
+    """"ready", "cooling" (the clock wipe or the timer shows), or None when the icon can't be seen."""
+    badge = game.pixel_search(*RAGE_BADGE_ROW, RAGE_BADGE, quiet=True)
+    if badge is None:
+        return None
+    dx = badge[0] - RAGE_BADGE_X
+    top = game.grab(1096 + dx, 111, 1148 + dx, 111)  # the frame's top edge: the wipe starts there
+    back = game.grab(1096 + dx, 115, 1148 + dx, 115)  # the background just inside it
+    middle = game.grab(1092 + dx, 123, 1143 + dx, 158)  # where the timer is written
+    wiped = not ((top == RAGE_FRAME).all() and (back == RAGE_BACK).all())
+    timer = bool((middle == TIMER_OUTLINE).all(axis=2).any())
+    return "cooling" if wiped or timer else "ready"
+
+
 def buy_temp_item(game: Game, color: int) -> None:
     """Craft the temporary item whose icon has `color`."""
     item = f"0x{color:06X}"

@@ -163,6 +163,8 @@ de bonus de MpS, o cada 30 minutos como máximo (Configuración, Ascensión)."""
     "log_level must be DEBUG, INFO or WARNING": "log_level tiene que ser DEBUG, INFO o WARNING",
     "blackbox_fps must be 0-30": "blackbox_fps tiene que estar entre 0 y 30",
     "blackbox_minutes must be > 0": "blackbox_minutes tiene que ser mayor que 0",
+    "rage_when_ready and disable_rage_without_soul_bonus can't both be on":
+        "rage_when_ready y disable_rage_without_soul_bonus no pueden estar activados a la vez",
     "language must be auto, en or es": "language tiene que ser auto, en o es",
     # --- fields.py: cards, labels, help, warnings, units ---
     "Window": "Ventana",
@@ -187,6 +189,11 @@ de bonus de MpS, o cada 30 minutos como máximo (Configuración, Ascensión)."""
     "Where the trip through the zones starts.": "Dónde empieza el recorrido por las zonas.",
     "Rage at Megahordes only with Soul Bonus": "Usar Furia en las Mega Hordas solo con Bonus de Almas",
     "Saves the rage for a Megahorde that gives more souls.": "Guarda la Furia para una Mega Horda que da más almas.",
+    "Rage as soon as it's ready": "Usar la Furia en cuanto esté lista",
+    "Uses the rage whenever its cooldown ends. Off, the bot saves it for a Soul Bonus or a Megahorde, where it "
+    "gives the most souls.":
+        "Usa la Furia cada vez que termina su recarga. Si está desactivado, el bot la guarda para un Bonus de Almas "
+        "o una Mega Horda, donde da más almas.",
     "Buy upgrades and equipment": "Comprar mejoras y equipamiento",
     "Opens the shop on a timer and buys everything affordable, except the Vertical Magnet and Electric Worms. "
     "Also claims quest rewards.":
@@ -294,6 +301,10 @@ de bonus de MpS, o cada 30 minutos como máximo (Configuración, Ascensión)."""
     "Tree: bought {node}": "Árbol: compró {node}",
     "{minigame} started": "Empezó: {minigame}",
     "Silver Box collected": "Caja plateada recogida",
+    "Rage used (Soul Bonus)": "Furia usada (Bonus de Almas)",
+    "Rage used (Megahorde)": "Furia usada (Mega Horda)",
+    "Rage used (as soon as it was ready)": "Furia usada (en cuanto estuvo lista)",
+    "Rage used (by hand)": "Furia usada (a mano)",
     "Quest claimed": "Misión reclamada",
     "Took 2 extra daily quests": "Tomó 2 Misiones Diarias extra",
     "A minion came back from its mission": "Un súbdito volvió de su misión",

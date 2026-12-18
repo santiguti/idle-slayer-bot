@@ -40,7 +40,7 @@ Solo **mira la ventana del juego y pulsa teclas**, igual que lo harías tú. Nun
 | 🎁 **Recoge** | Las cajas plateadas y naranjas, dos Misiones Diarias extra y el Bonus Diario de los súbditos cada día. Envía a tus súbditos a sus misiones. |
 | 🛒 **Compra** | Mejoras y equipamiento cada pocos minutos, y reclama las recompensas de las misiones. Justo después de ascender compra en cuanto tienes 6 monedas, y después va espaciando las compras. |
 | 🌀 **Viaja** | Entra en los portales y, si quieres, recorre las zonas una tras otra. |
-| 😡 **Usa la Furia** | En las Mega Hordas, y si quieres solo con Bonus de Almas. |
+| 😡 **Usa la Furia** | Durante el Bonus de Almas y en las Mega Hordas (si quieres, solo con Bonus de Almas), o en cuanto esté lista si lo prefieres. Cada uso queda registrado. |
 | 🎮 **Juega los minijuegos** | Cacerías de Cofres, Etapas Bonus 2 y 3, Ascending Heights y la pelea contra Victor. |
 | ⬆️ **Asciende** | En cuanto el **"+X% bonus de MpS"** del botón Ascender llega al 20 %, o cada 30 minutos como máximo. Puedes cambiar los dos valores o desactivarlo. |
 | 🌳 **Gasta SP** | Opcional. Compra nodos del Árbol de Ascensión en el orden de la wiki (o el tuyo), al iniciar y después de cada ascensión, y ahorra para el siguiente. |

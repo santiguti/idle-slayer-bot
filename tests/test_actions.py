@@ -2,7 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from idle_runner.actions import PANEL_X_RED, box_beside_panel, box_on_screen, close_all, close_panel, open_ascension_tab
+from idle_runner.actions import (PANEL_X_RED, box_beside_panel, box_on_screen, close_all, close_panel, open_ascension_tab,
+                                 rage_state)
 from tests.fakes import read_png
 
 FIXTURES = Path(__file__).parent / "fixtures" / "boxes"
@@ -107,3 +108,25 @@ def test_open_ascension_tab_lets_a_closing_shop_close(game, fake) -> None:
     open_ascension_tab(game)
 
     assert (1244, 712) not in fake.clicks() and fake.clicks()[0] == (95, 90)
+
+
+@pytest.mark.parametrize(("name", "expected"), [
+    # Full frames recorded 2026-12-18 (blackbox): the rage icon at the top right, under the souls bar
+    ("ready", "ready"),           # 11:19:19, between the end of the cooldown and a Soul Bonus
+    ("cooling", "cooling"),       # "2m 08s": the clock wipe covers most of the icon
+    ("last-seconds", "cooling"),  # the big "9s": no wipe left, but the timer is up
+    ("shop-open", None),          # the shop panel hides the badge
+])
+def test_rage_state_on_recorded_frames(game, fake, name: str, expected: str | None) -> None:
+    fake.frame[:] = read_png(Path(__file__).parent / "fixtures" / "rage" / f"{name}.png")
+
+    assert rage_state(game) == expected
+
+
+def test_rage_icon_is_found_by_its_badge_when_moved_along_the_row(game, fake) -> None:
+    frame = read_png(Path(__file__).parent / "fixtures" / "rage" / "ready.png")
+    fake.frame[:] = frame
+    fake.frame[70:155, 1070:1216] = (0x7C, 0xB0, 0x6B)  # the row cleared to the jungle's green
+    fake.frame[70:155, 1115:1195] = frame[70:155, 1075:1155]  # the icon and its badge, 40 px to the right
+
+    assert rage_state(game) == "ready"

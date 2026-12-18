@@ -103,6 +103,8 @@ def test_texts() -> None:
         ({"event": "Ascend skipped", "reason": "ascend button not found"},
          ("problem", "Ascend skipped: ascend button not found")),
         ({"event": "Shop click retried", "target": "shop"}, ("problem", "Shop click retried")),
+        ({"event": "Rage used", "cause": "soul bonus"}, ("minigame", "Rage used (Soul Bonus)")),
+        ({"event": "Rage used", "cause": "by hand"}, ("minigame", "Rage used (by hand)")),
     ]:
         assert describe(record, session) == expected, record
 

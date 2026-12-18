@@ -97,7 +97,7 @@ class SettingsPage(ttk.Frame):
         row.columnconfigure(2, weight=1)  # a long help text widens this column, not the label's
         if field.kind == "toggle":
             var: tk.Variable = tk.BooleanVar(value=value)
-            widget: tk.Widget = Toggle(row, var, command=self.changed)
+            widget: tk.Widget = Toggle(row, var, command=lambda: self.toggled(key))
             widget.grid(row=0, column=0, rowspan=3, sticky="nw", padx=(0, 12))
             ttk.Label(row, text=t(field.label), style="Strong.Panel.TLabel").grid(row=0, column=1, sticky="w")
         else:
@@ -172,6 +172,13 @@ class SettingsPage(ttk.Frame):
 
     def set_tree_order(self, order: tuple[str, ...]) -> None:
         self.tree_order = order
+        self.changed()
+
+    def toggled(self, key: str) -> None:
+        """A toggle switched by hand: one that excludes another switches that one off."""
+        other = FIELDS[key].excludes if key in FIELDS else None
+        if other and self.vars[key].get() and other in self.vars:
+            self.vars[other].set(False)
         self.changed()
 
     def changed(self) -> None:

@@ -38,7 +38,7 @@ It only **looks at the game window and presses keys**, the same way you would. I
 | 🎁 **Collects** | Silver and orange boxes, two extra Daily Quests and the minions' Daily Bonus every day. Sends your minions on their missions. |
 | 🛒 **Buys** | Upgrades and equipment every few minutes, and claims quest rewards. Right after an ascension it buys as soon as you have 6 coins, then slows down gradually. |
 | 🌀 **Travels** | Takes portals, cycling through the zones if you want. |
-| 😡 **Rages** | Uses rage at Megahordes, optionally only with Soul Bonus. |
+| 😡 **Rages** | Uses rage during Soul Bonus and at Megahordes (optionally only with Soul Bonus), or as soon as it's ready if you prefer. Every rage is logged. |
 | 🎮 **Plays minigames** | Chest hunts, Bonus Stages 2 and 3, Ascending Heights and the Victor boss fight. |
 | ⬆️ **Ascends** | As soon as the Ascend button's **"+X% CpS bonus"** reaches 20%, or every 30 minutes at the latest. You can change both, or turn it off. |
 | 🌳 **Spends SP** | Optional. Buys Ascension Tree nodes in the wiki's order (or yours), at start and after every ascension, and saves up for the next one. |
