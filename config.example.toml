@@ -12,6 +12,8 @@ circle_portals = false                   # take the next portal destination when
 circle_portals_count = 7                 # first destination: 1 hills, 2 hot desert, 3 jungle, 4 frozen fields,
                                          # 5 funky, 6 modern city, 7 factory, 8 valley, 9 castle
 disable_rage_without_soul_bonus = false  # don't rage at Megahordes unless Soul Bonus is active
+rage_when_ready = false                  # rage as soon as its cooldown ends, instead of saving it for a Soul
+                                         # Bonus or a Megahorde (where it gives the most souls)
 auto_buy_upgrades = true                 # buy upgrades and equipment every auto_buy_minutes
 auto_buy_minutes = 3                     # how often to buy, once auto_buy_upgrades is on
 auto_ascend = true                       # ascend every auto_ascend_minutes or at auto_ascend_percent

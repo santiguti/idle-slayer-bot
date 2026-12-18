@@ -19,6 +19,7 @@ class Settings:
     circle_portals: bool = False
     circle_portals_count: int = 7
     disable_rage_without_soul_bonus: bool = False
+    rage_when_ready: bool = False  # not in the original
     # A new install shops and ascends (Santi, 2026-10-28); the original had both off, every 10 minutes.
     auto_buy_upgrades: bool = True
     auto_buy_minutes: float = 3
@@ -57,7 +58,7 @@ class Settings:
 SECTIONS: dict[str, tuple[str, ...]] = {
     "game": ("window_name", "color_tolerance"),
     "general": ("jump_interval_ms", "circle_portals", "circle_portals_count", "disable_rage_without_soul_bonus",
-                "auto_buy_upgrades", "auto_buy_minutes", "auto_ascend", "auto_ascend_minutes",
+                "rage_when_ready", "auto_buy_upgrades", "auto_buy_minutes", "auto_ascend", "auto_ascend_minutes",
                 "auto_ascend_percent", "post_ascend_first_buy_seconds", "ascend_bonus_sample_minutes",
                 "auto_buy_tree", "language"),
     "tree": ("tree_order",),

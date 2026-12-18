@@ -18,6 +18,13 @@ MINIGAMES = {
     "Start of BossFight Victor": "Victor boss fight",
     "Start of Ascending Heights": "Ascending Heights",
 }
+# "Rage used" events by their cause (Runner.watch_rage).
+RAGE_CAUSES = {
+    "soul bonus": "Rage used (Soul Bonus)",
+    "megahorde": "Rage used (Megahorde)",
+    "ready": "Rage used (as soon as it was ready)",
+    "by hand": "Rage used (by hand)",
+}
 # What the dashboard says the bot is doing while one of its routines runs (Game.routine's names), in English: the
 # window shows it through i18n.t. The
 # Megahorde's rage has none: it lasts 11 ms and fires ~45 times in 2 s at a Megahorde.
@@ -129,6 +136,8 @@ def describe(record: dict, session: Session | None = None) -> tuple[str, str] | 
         return "minigame", t("{minigame} started", minigame=t(MINIGAMES[name]))
     if name == "Silver Box Collected":
         return "box", t("Silver Box collected")
+    if name == "Rage used" and record.get("cause") in RAGE_CAUSES:
+        return "minigame", t(RAGE_CAUSES[record["cause"]])
     if name == "Quest Claimed":
         return "quest", t("Quest claimed")
     if name == "Extra daily quests taken":

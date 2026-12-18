@@ -41,6 +41,10 @@ FIELDS: dict[str, Field] = {
     "disable_rage_without_soul_bonus": Field(
         "Rage at Megahordes only with Soul Bonus", "Saves the rage for a Megahorde that gives more souls.",
         "Playing", "toggle"),
+    "rage_when_ready": Field(
+        "Rage as soon as it's ready",
+        "Uses the rage whenever its cooldown ends. Off, the bot saves it for a Soul Bonus or a Megahorde, where it "
+        "gives the most souls.", "Playing", "toggle"),
     # Shopping
     "auto_buy_upgrades": Field(
         "Buy upgrades and equipment",

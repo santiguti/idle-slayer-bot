@@ -11,7 +11,7 @@ from idle_runner.blackbox import ANOMALIES
 from idle_runner.config import Settings, check_ranges
 from idle_runner.game_settings import SETTINGS
 from idle_runner.ui import app, i18n, tree_page
-from idle_runner.ui.activity import DOING, MINIGAMES
+from idle_runner.ui.activity import DOING, MINIGAMES, RAGE_CAUSES
 from idle_runner.ui.fields import CARDS, FIELDS
 from idle_runner.ui.i18n import SPANISH, set_language, system_language, t
 
@@ -61,7 +61,7 @@ def shown_texts() -> set[str]:
         texts |= {field.label, field.help, field.warning, field.card}
     texts |= {unit for field in FIELDS.values() for unit in [field.unit] if unit.isalpha() and unit != "ms"}
     texts |= set(CARDS) | set(app.PAGES) | set(app.FILTERS) | set(app.STATS) | {app.SETUP, app.SAFETY}
-    texts |= set(DOING.values()) | set(MINIGAMES.values()) | set(ANOMALIES) | set(SETTINGS)
+    texts |= set(DOING.values()) | set(MINIGAMES.values()) | set(RAGE_CAUSES.values()) | set(ANOMALIES) | set(SETTINGS)
     texts |= set(tree_page.ORDER_COLUMNS + tree_page.REST_COLUMNS) - {"#"}
     try:  # every range rule broken at once: each message on its own
         check_ranges(Path("config.toml"), replace(Settings(), jump_interval_ms=-1, circle_portals_count=0,

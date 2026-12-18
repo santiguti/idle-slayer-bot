@@ -75,6 +75,81 @@ def test_no_rage_without_soul_bonus_when_disabled(game, fake, jumper) -> None:
     assert "r" not in fake.taps()
 
 
+RAGE = Path(__file__).parent / "fixtures" / "rage"
+
+
+def show_rage(fake: FakeBackend, name: str) -> None:
+    """A whole recorded frame (tests/fixtures/rage, 2026-12-18): "ready", "cooling", "last-seconds" or "shop-open"."""
+    fake.frame[:] = read_png(RAGE / f"{name}.png")
+
+
+def test_a_soul_bonus_rage_is_logged(game, fake, jumper, events) -> None:
+    runner = Runner(game, Settings(), jumper)
+    show_rage(fake, "ready")
+    runner.watch_rage()
+    fake.paint(627, 150, 0xA86D0A)  # a Soul Bonus starts: the bot taps R every loop
+    runner.tick()
+    show_rage(fake, "cooling")
+    runner.watch_rage()
+
+    assert "r" in fake.taps()
+    assert [r.get("cause") for r in events() if r["event"] == "Rage used"] == ["soul bonus"]
+
+
+def test_a_rage_the_bot_did_not_press_is_by_hand(game, fake, jumper, events) -> None:
+    runner = Runner(game, Settings(), jumper)
+    show_rage(fake, "ready")
+    runner.watch_rage()
+    show_rage(fake, "cooling")
+    runner.watch_rage()
+
+    assert fake.taps() == []
+    assert [r.get("cause") for r in events() if r["event"] == "Rage used"] == ["by hand"]
+
+
+def test_a_hidden_icon_keeps_the_last_state(game, fake, jumper, events) -> None:
+    """The shop hides the icon: a rage used meanwhile is still seen once it shows again."""
+    runner = Runner(game, Settings(), jumper)
+    for name in ("ready", "shop-open", "cooling", "last-seconds", "cooling"):
+        show_rage(fake, name)
+        runner.watch_rage()
+
+    assert [r["event"] for r in events()].count("Rage used") == 1
+
+
+def test_rage_is_saved_unless_rage_when_ready(game, fake, jumper) -> None:
+    show_rage(fake, "ready")
+    Runner(game, Settings(), jumper).watch_rage()
+    assert fake.taps() == []
+
+    Runner(game, replace(Settings(), rage_when_ready=True), jumper).watch_rage()
+    assert fake.taps() == ["r"]
+
+
+def test_rage_when_ready_waits_for_the_cooldown(game, fake, jumper, events) -> None:
+    runner = Runner(game, replace(Settings(), rage_when_ready=True), jumper)
+    for name in ("cooling", "last-seconds", "shop-open"):
+        show_rage(fake, name)
+        runner.watch_rage()
+    assert fake.taps() == []
+
+    show_rage(fake, "ready")
+    runner.watch_rage()
+    show_rage(fake, "cooling")
+    runner.watch_rage()
+    assert fake.taps() == ["r"]
+    assert [r.get("cause") for r in events() if r["event"] == "Rage used"] == ["ready"]
+
+
+def test_the_rage_is_checked_on_the_slow_tick(game, fake, jumper) -> None:
+    runner = Runner(game, replace(Settings(), rage_when_ready=True), jumper)
+    show_rage(fake, "ready")
+    fake.t += 6_000
+    runner.tick()
+
+    assert "r" in fake.taps()
+
+
 @pytest.mark.parametrize("name", ["horde", "horde-low"])
 def test_megahorde_is_seen_on_a_recorded_horde(game, fake, name) -> None:
     show(fake, name)  # "horde-low": the text 13 px lower, it bobs

@@ -7,7 +7,7 @@ from datetime import date
 from pathlib import Path
 
 from idle_runner.actions import (BIDIMENSIONAL_STAFF, DIMENSIONAL_STAFF, RAGE_PILL, SOUL_COMPASS,
-                                 box_on_screen, buy_temp_item, close_all, soul_bonus_active)
+                                 box_on_screen, buy_temp_item, close_all, rage_state, soul_bonus_active)
 from idle_runner.coins import read_coins
 from idle_runner.config import Settings
 from idle_runner.game import Game
@@ -45,6 +45,9 @@ HORDE_TOPS = (388, 414, 455, 488, 528, 568, 609, 648, 688, 730, 768, 810, 851, 8
 # claim, the glow is ignored this long.
 QUESTS_HOLDOFF_MS = 60_000
 RAGE_HOLDOFF_MS = 5_000  # one rage per horde: its text shows ~1 s, ~20 loops (each tapped R before)
+# A rage the slow check sees this soon after the bot pressed R is the bot's; later, it was used by hand. The slow
+# check runs every 5 s, and a routine that opens a panel hides the icon for up to ~15 s.
+RAGE_CAUSE_MS = 30_000
 
 
 def megahorde_shown(game: Game) -> bool:
@@ -86,6 +89,8 @@ class Runner:
         self.buy_minutes: float = settings.auto_buy_minutes  # $iAutoBuyTempTimer
         self.portal_count = settings.circle_portals_count
         self.last_rage = -RAGE_HOLDOFF_MS  # when the last horde was raged at
+        self.rage_seen: str | None = None  # the rage icon at the last slow check that could see it
+        self.rage_cause: tuple[str, float] | None = None  # why and when the bot last pressed R
         self.quests_idle_until = 0.0  # claims wait until then after a visit with nothing to claim
         # The original unticks these after one use; with a read-only config they apply once per run.
         self.dimensional_pending = settings.craft_dimensional_staff
@@ -187,6 +192,7 @@ class Runner:
             self.quests_idle_until = g.now() + QUESTS_HOLDOFF_MS
         if soul_bonus_active(g):  # rage during soul bonus
             g.tap("r")
+            self.rage_cause = ("soul bonus", g.now())
         # Chest hunt. Every coin has the original's two colours 7 px apart (a false start on 2026-10-28), so
         # also ask for the first chest's dark outline at (180, 296), seen in all 62 recorded chest hunts.
         if (g.pixel_is(187, 296, 0xFFBB31, quiet=True) and g.pixel_is(187, 303, 0xF68F37)
@@ -201,6 +207,7 @@ class Runner:
         if g.now() - self.last_slow >= 5000:
             self.last_slow = g.now()
             close_all(g)
+            self.watch_rage()
             asked = self.settings_request.is_set()
             # not in the original, which only listed them
             if (self.settings_due or asked) and self._clear_of_boxes("check_game_settings"):
@@ -315,6 +322,22 @@ class Runner:
         if s.post_ascend_first_buy_seconds:
             self.buy_minutes = s.post_ascend_first_buy_seconds / 60
 
+    def watch_rage(self) -> None:
+        """Not in the original: log every rage (the Soul Bonus's had no event, so it looked as if the bot never raged),
+        and with rage_when_ready, rage as soon as the icon shows it is ready."""
+        g = self.game
+        state = rage_state(g)
+        if state is None:  # hidden by the shop or a panel: keep what was seen before
+            return
+        if state == "cooling" and self.rage_seen == "ready":
+            recent = self.rage_cause is not None and g.now() - self.rage_cause[1] <= RAGE_CAUSE_MS
+            event("Rage used", cause=self.rage_cause[0] if recent else "by hand")
+            self.rage_cause = None
+        self.rage_seen = state
+        if state == "ready" and self.s.rage_when_ready:
+            g.tap("r")
+            self.rage_cause = ("ready", g.now())
+
     def rage_when_horde(self) -> None:
         g, s = self.game, self.s
         soul_bonus = soul_bonus_active(g)
@@ -330,6 +353,7 @@ class Runner:
     def rage(self) -> None:
         g = self.game
         event("MegaHorde Rage")
+        self.rage_cause = ("megahorde", g.now())
         if self.dimensional_pending:
             buy_temp_item(g, DIMENSIONAL_STAFF)
             self.dimensional_pending = False
