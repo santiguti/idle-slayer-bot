@@ -34,3 +34,18 @@ def test_beyond_a_field_limit_check_ranges_complains(key: str, value: int) -> No
 
 def test_problems_are_shown_with_field_labels() -> None:
     assert friendly("config.toml: jump_interval_ms must be 0-300") == "“Time between jumps” must be 0-300"
+
+
+def test_exclusive_toggles_exclude_each_other() -> None:
+    for key, field in FIELDS.items():
+        if field.excludes:
+            assert field.kind == "toggle" and FIELDS[field.excludes].kind == "toggle"
+            assert FIELDS[field.excludes].excludes == key
+    assert FIELDS["rage_when_ready"].excludes == "disable_rage_without_soul_bonus"
+
+
+def test_both_rage_options_on_is_refused() -> None:
+    with pytest.raises(ValueError, match="can't both be on"):
+        check_ranges(Path("x"), replace(Settings(), rage_when_ready=True, disable_rage_without_soul_bonus=True))
+    check_ranges(Path("x"), replace(Settings(), rage_when_ready=True))  # each one alone is fine
+    check_ranges(Path("x"), replace(Settings(), disable_rage_without_soul_bonus=True))

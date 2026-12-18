@@ -72,6 +72,25 @@ def test_an_invalid_value_is_shown_and_not_saved(window, tmp_path) -> None:
     assert (tmp_path / "config.toml").read_text(encoding="utf-8") == ""
 
 
+def test_switching_one_rage_option_on_switches_the_other_off(window, tmp_path) -> None:
+    app = window("[general]\ndisable_rage_without_soul_bonus = true\n")
+    page = app.settings_page
+    page.inputs["rage_when_ready"][0].toggle()  # a click
+
+    assert page.vars["rage_when_ready"].get() and not page.vars["disable_rage_without_soul_bonus"].get()
+    assert page.save()
+    page.inputs["disable_rage_without_soul_bonus"][0].toggle()
+    assert page.vars["disable_rage_without_soul_bonus"].get() and not page.vars["rage_when_ready"].get()
+    page.inputs["disable_rage_without_soul_bonus"][0].toggle()  # switching it off leaves the other off
+    assert not page.vars["rage_when_ready"].get()
+
+
+def test_a_config_with_both_rage_options_is_refused(window) -> None:
+    app = window("[general]\nrage_when_ready = true\ndisable_rage_without_soul_bonus = true\n")
+
+    assert "can't both be on" in app.settings_page.message.cget("text")
+
+
 def test_the_bot_stops_when_its_stdin_closes(monkeypatch, tmp_path) -> None:
     started = []
 

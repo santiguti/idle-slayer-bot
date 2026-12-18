@@ -141,6 +141,8 @@ def check_ranges(path: Path, s: Settings) -> None:
         problems.append("blackbox_fps must be 0-30")
     if s.blackbox_minutes <= 0:
         problems.append("blackbox_minutes must be > 0")
+    if s.rage_when_ready and s.disable_rage_without_soul_bonus:  # a rage used when ready is never left for a horde
+        problems.append("rage_when_ready and disable_rage_without_soul_bonus can't both be on")
     unknown = [name for name in s.tree_order if name not in NODES]
     if unknown:
         problems.append("tree_order: unknown node(s): " + ", ".join(repr(name) for name in unknown))

@@ -20,6 +20,7 @@ class Field:
     choices: tuple[str, ...] = ()  # "choice": the labels; an int setting stores the label's position, from 1
     values: tuple[str, ...] = ()  # "choice" on a str setting: what each label stores (default: the label itself)
     depends_on: str | None = None  # a toggle that has to be on for this field to matter
+    excludes: str | None = None  # a toggle this one switches off when it is switched on (config.check_ranges)
     warning: str = ""
 
 
@@ -40,11 +41,11 @@ FIELDS: dict[str, Field] = {
                                   minimum=1, maximum=9, choices=ZONES, depends_on="circle_portals"),
     "disable_rage_without_soul_bonus": Field(
         "Rage at Megahordes only with Soul Bonus", "Saves the rage for a Megahorde that gives more souls.",
-        "Playing", "toggle"),
+        "Playing", "toggle", excludes="rage_when_ready"),
     "rage_when_ready": Field(
         "Rage as soon as it's ready",
         "Uses the rage whenever its cooldown ends. Off, the bot saves it for a Soul Bonus or a Megahorde, where it "
-        "gives the most souls.", "Playing", "toggle"),
+        "gives the most souls.", "Playing", "toggle", excludes="disable_rage_without_soul_bonus"),
     # Shopping
     "auto_buy_upgrades": Field(
         "Buy upgrades and equipment",

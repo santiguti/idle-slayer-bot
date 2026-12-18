@@ -163,6 +163,8 @@ de bonus de MpS, o cada 30 minutos como máximo (Configuración, Ascensión)."""
     "log_level must be DEBUG, INFO or WARNING": "log_level tiene que ser DEBUG, INFO o WARNING",
     "blackbox_fps must be 0-30": "blackbox_fps tiene que estar entre 0 y 30",
     "blackbox_minutes must be > 0": "blackbox_minutes tiene que ser mayor que 0",
+    "rage_when_ready and disable_rage_without_soul_bonus can't both be on":
+        "rage_when_ready y disable_rage_without_soul_bonus no pueden estar activados a la vez",
     "language must be auto, en or es": "language tiene que ser auto, en o es",
     # --- fields.py: cards, labels, help, warnings, units ---
     "Window": "Ventana",
