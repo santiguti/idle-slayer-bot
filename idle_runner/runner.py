@@ -18,6 +18,7 @@ from idle_runner.minions import DAILY_BONUS_MS, mission_ms, send_minions
 from idle_runner.minigames.bonus_stage import bonus_stage
 from idle_runner.minigames.boss import boss_fight_knight, boss_fight_victor
 from idle_runner.minigames.ascending_heights import ascending_heights
+from idle_runner.minigames.common import slider_showing
 from idle_runner.portals import portal_ready, take_portal
 from idle_runner.repeater import Repeater
 from idle_runner.shop import Shop
@@ -44,6 +45,13 @@ HORDE_TOPS = (388, 414, 455, 488, 528, 568, 609, 648, 688, 730, 768, 810, 851, 8
 # to do). On 2026-11-12 the bot opened the shop every 2 s for 55 minutes over it; after a visit with nothing to
 # claim, the glow is ignored this long.
 QUESTS_HOLDOFF_MS = 60_000
+# Not in the original. Every minigame that starts with "Swipe to Start" (the bonus stages, Ascending Heights, Victor)
+# is taken at the first slow check that sees it, and its routine swipes. A slider still up this long after no
+# routine took it is a start screen the bot doesn't recognise, most likely after a game update changed its look:
+# issue #2, where the Bonus Stage's new sphere icon left start screens up for minutes while the bot shopped behind
+# them, with nothing in the log about why. Two slow checks.
+UNRECOGNISED_SCREEN_MS = 10_000
+MINIGAME_ROUTINES = frozenset({"bonus_stage", "ascending_heights", "boss_knight", "boss_victor", "chest_hunt"})
 RAGE_HOLDOFF_MS = 5_000  # one rage per horde: its text shows ~1 s, ~20 loops (each tapped R before)
 
 
@@ -87,6 +95,8 @@ class Runner:
         self.portal_count = settings.circle_portals_count
         self.last_rage = -RAGE_HOLDOFF_MS  # when the last horde was raged at
         self.quests_idle_until = 0.0  # claims wait until then after a visit with nothing to claim
+        self.slider_since: float | None = None  # since when "Swipe to Start" shows without a minigame taking it
+        self.slider_reported = False  # that start screen was logged as unrecognised
         # The original unticks these after one use; with a read-only config they apply once per run.
         self.dimensional_pending = settings.craft_dimensional_staff
         self.bidimensional_pending = settings.craft_bidimensional_staff
@@ -222,6 +232,7 @@ class Runner:
                     self._routine("boss_victor", lambda: boss_fight_victor(g))
             if g.pixel_is(671, 213, 0xC2F4F9) and g.pixel_search(640, 240, 634, 640, 0xFFCC66):  # ascending heights
                 self._routine("ascending_heights", lambda: ascending_heights(g))
+            self.watch_start_screen()
             if s.circle_portals and portal_ready(g):
                 self._routine("circle_portals", lambda: take_portal(g, self.portal_count))
                 self.portal_count = self.portal_count % 9 + 1
@@ -348,7 +359,23 @@ class Runner:
             return False
         return True
 
+    def watch_start_screen(self) -> None:
+        """Log a "Swipe to Start" screen that no minigame check took within UNRECOGNISED_SCREEN_MS, once, with a
+        frame (and, as an anomaly, the black box's recording around it)."""
+        g = self.game
+        if not slider_showing(g):
+            self.slider_since, self.slider_reported = None, False
+            return
+        if self.slider_since is None:
+            self.slider_since = g.now()
+        elif not self.slider_reported and g.now() - self.slider_since >= UNRECOGNISED_SCREEN_MS:
+            self.slider_reported = True
+            event("Unrecognised start screen", seconds=round((g.now() - self.slider_since) / 1000))
+            g.save_frame("unrecognised-start-screen")
+
     def _routine[T](self, name: str, fn: Callable[[], T]) -> T:
         """SyncProcess(False) ... SyncProcess(True) around `fn`, with timing logs."""
+        if name in MINIGAME_ROUTINES:  # it took the start screen: a slider it leaves is its own "stuck"
+            self.slider_since, self.slider_reported = None, True
         with self.jumper.paused(), self.game.routine(name):
             return fn()

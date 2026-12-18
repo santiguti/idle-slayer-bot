@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 
 import idle_runner.runner as runner_module
+from idle_runner.minigames.common import slider_showing
 from idle_runner.config import Settings
 from idle_runner.game import Game
 from idle_runner.log import log
@@ -268,6 +269,60 @@ def test_bonus_stage_is_dispatched_on_the_slow_tick(game, fake, jumper, monkeypa
     runner.tick()
 
     assert calls == [True]
+
+
+START_SCREENS = Path(__file__).parent / "fixtures" / "bonus_stage"
+
+
+def quiet_runner(game, jumper) -> Runner:
+    """A runner whose slow checks do nothing on their own: no shopping, ascending, tree, minions or settings."""
+    runner = Runner(game, replace(Settings(), auto_buy_upgrades=False, auto_ascend=False, auto_buy_tree=False,
+                                  ascend_bonus_sample_minutes=0), jumper)
+    runner.settings_due = runner.minions_due = False
+    return runner
+
+
+def slow_ticks(fake, runner: Runner, n: int) -> None:
+    for _ in range(n):
+        fake.t += 6_000
+        runner.tick()
+
+
+def test_a_start_screen_no_check_recognises_is_reported_once(game, fake, jumper, events) -> None:
+    # Issue #2: after a game update the Bonus Stage's start screen shows a cyan sphere where the check looks for a
+    # yellow icon (recorded 2026-12-18). It stayed up for minutes and the log never said why.
+    fake.frame[:] = read_png(START_SCREENS / "start-bs1-sphere.png")
+    runner = quiet_runner(game, jumper)
+    slow_ticks(fake, runner, 1)
+    assert not [r for r in events() if r["event"] == "Unrecognised start screen"]
+
+    slow_ticks(fake, runner, 5)
+    reported = [r for r in events() if r["event"] == "Unrecognised start screen"]
+    assert len(reported) == 1 and reported[0]["seconds"] >= 10
+    assert any(r["event"] == "frame" and r["label"] == "unrecognised-start-screen" for r in events())
+
+
+def test_a_new_start_screen_is_reported_again(game, fake, jumper, events) -> None:
+    runner = quiet_runner(game, jumper)
+    for _ in range(2):
+        fake.frame[:] = read_png(START_SCREENS / "start-bs1-sphere.png")
+        slow_ticks(fake, runner, 3)
+        fake.frame[:] = 0  # it went away
+        slow_ticks(fake, runner, 1)
+
+    assert [r["event"] for r in events()].count("Unrecognised start screen") == 2
+
+
+def test_a_start_screen_a_minigame_took_is_not_reported(game, fake, jumper, events, monkeypatch) -> None:
+    # The routine is stubbed out here, so the slider stays: a real one that failed to swipe logs its own "stuck".
+    played = []
+    monkeypatch.setattr(runner_module, "bonus_stage", lambda g, skip: played.append(skip))
+    fake.frame[:] = read_png(START_SCREENS / "start-bs2.png")  # the old icon, which the check knows
+    assert slider_showing(game)
+    runner = quiet_runner(game, jumper)
+    slow_ticks(fake, runner, 6)
+
+    assert played and "Unrecognised start screen" not in [r["event"] for r in events()]
 
 
 def test_boss_fight_picks_knight_or_victor(game, fake, jumper, monkeypatch) -> None:
