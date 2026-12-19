@@ -37,7 +37,10 @@ PRESTIGE_BUTTON_HEIGHT = 64
 # Each claim floats "N earned / Ascend to claim them" up over the rows above for ~2.4 s (live 2026-11-03): a button
 # under it isn't whole, so on 10-30 a send and a claim went unseen.
 EARNED_TEXT_MS = 2500
-NO_TAB = 0x3E260A  # the ascension panel's tab bar where a tab isn't unlocked
+# Where a tab isn't unlocked the ascension panel's tab bar is its dark brown: 3E260A (2026-11-19), 3F1B07 (live
+# 2026-12-18, so a check for 3E260A alone missed it and clicked the empty place twice, 4 s and a problem mark a visit).
+# A tab there is far lighter: 5E261B selected, 8E3625 not, with its white icon over it.
+NO_TAB_SLOT = (302, 666, 360, 696)  # AutoIt, inside the Minions tab's place, around its icon
 # How often that wait looks for a Random Box beside the panel: one shows there for ~3 s (actions.box_beside_panel).
 BOX_POLL_MS = 250
 # "241 M available": a suffixed amount. The game wrote 9,482,458 in full (tree header 2026-10-30), so a suffixed one is
@@ -197,6 +200,13 @@ def scroll(game: Game, up: bool, notches: int) -> bool:
     return True
 
 
+def no_minions_tab(game: Game) -> bool:
+    """The Minions tab's place in the tab bar is empty: all of it the panel's dark brown (NO_TAB_SLOT)."""
+    slot = game.grab(*NO_TAB_SLOT).astype(int)
+    red, green, blue = slot[..., 0], slot[..., 1], slot[..., 2]
+    return bool(((red >= 0x30) & (red <= 0x48) & (green <= 0x2C) & (blue <= 0x10)).all())
+
+
 def minions_shown(game: Game) -> bool:
     """Wait up to 2 s for the Minions tab: its shade and a button of a known colour. The shade fades in (200 ms
     after the click it still hadn't when the tree had just switched tabs, live 2026-10-28 02:43), and alone it
@@ -243,9 +253,9 @@ def send_minions(game: Game) -> Visit:
     if not open_ascension_tab(game):
         close_panel(game)  # exit
         return Visit(sent, bonus=False)
-    # After an Ultra Ascension the tab only comes back with the Minions node: its place in the tab bar is empty
-    # (3E260A, 50 black box frames of 2026-11-19). Clicking there twice cost 4.5 s a visit and a problem mark.
-    if game.pixel_is(332, 676, NO_TAB, quiet=True) and game.pixel_is(310, 692, NO_TAB, quiet=True):
+    # Before the Minions node is bought (again, after an Ultra Ascension) its place in the tab bar is empty (50 black
+    # box frames of 2026-11-19; live 2026-12-18). Clicking there twice cost 4.5 s a visit and a problem mark.
+    if no_minions_tab(game):
         event("Minions not unlocked")
         close_panel(game)
         return Visit(sent, bonus=False)
