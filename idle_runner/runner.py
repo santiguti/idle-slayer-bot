@@ -192,7 +192,8 @@ class Runner:
         if (g.pixel_is(187, 296, 0xFFBB31, quiet=True) and g.pixel_is(187, 303, 0xF68F37)
                 and g.pixel_is(180, 296, 0x151515)):
             self._routine("chest_hunt", lambda: chest_hunt(
-                g, s.no_lockpicking, s.perfect_chest_hunt, s.no_reinforced_crystal_saver))
+                g, s.no_lockpicking, s.perfect_chest_hunt, s.no_reinforced_crystal_saver,
+                self.tree.owns("Chest Hunt Saver")))
 
         if s.auto_buy_upgrades:
             self.buy_at_six_coins()

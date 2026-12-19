@@ -320,6 +320,16 @@ def test_a_node_the_modal_says_there_is_not_enough_sp_for_is_waited_for(game, fa
     assert tree.locked == set()
 
 
+def test_the_tree_tells_what_it_saw_bought(game, fake) -> None:
+    FakeTree(fake, bought={name(0)}, poor={name(1)})
+    tree = Tree(game, RECOMMENDED_ORDER[:5])
+    assert tree.owns(name(0)) is None  # not looked at yet
+
+    tree.buy()
+    assert tree.owns(name(0)) is True and tree.owns(name(1)) is False
+    assert tree.owns(name(9)) is None  # not in the order: never read
+
+
 def test_a_node_that_only_looked_available_is_skipped_until_the_tree_changes(game, fake, events) -> None:
     tree_ui = FakeTree(fake, locked={name(0)}, poor={name(1)}, looks={name(0): "available"})
     tree = Tree(game, RECOMMENDED_ORDER)
