@@ -1,5 +1,8 @@
+import pytest
+
 import idle_runner.minigames.chest_hunt as chest_hunt_module
-from idle_runner.minigames.chest_hunt import Chest, State, chest_hunt, find_saver, process_grid, updated_state
+from idle_runner.minigames.chest_hunt import (Chest, State, chest_hunt, find_saver, open_life_saver, process_grid,
+                                              updated_state)
 
 
 def test_normal_strategy_opens_the_life_saver_after_the_second_chest() -> None:
@@ -51,6 +54,24 @@ def test_chest_hunt_without_saver_still_finishes(game, fake, event_names) -> Non
 
     assert fake.clicks()[-1] == (643, 693)
     assert "Chesthunt saver not found" in event_names()
+
+
+def test_no_saver_without_the_chest_hunt_saver_node_is_no_problem(game, fake, events) -> None:
+    # Live 2026-12-18: no saver in the two hunts before Chest Hunt Saver was bought, one in all 12 after. Both were
+    # problem marks with a frame each.
+    fake.paint(550, 694, 0xAF0000)
+    chest_hunt(game, no_lockpicking=True, perfect=False, no_reinforced=False, saver_owned=False)
+
+    names = [r["event"] for r in events()]
+    assert "Chesthunt without a saver" in names and "Chesthunt saver not found" not in names
+    assert not any(r["event"] == "frame" and r["label"] == "chesthunt-no-saver" for r in events())
+
+
+@pytest.mark.parametrize(("owned", "problem"), [(None, True), (True, True), (False, False)])
+def test_a_missing_saver_is_a_problem_unless_the_node_is_not_bought(game, event_names, owned, problem) -> None:
+    open_life_saver(game, None, no_lockpicking=True, saver_owned=owned)
+
+    assert ("Life saver skipped: saver not found" in event_names()) == problem
 
 
 def test_chest_hunt_saves_start_and_end_frames(game, fake, events) -> None:

@@ -87,9 +87,10 @@ def open_chest(game: Game, x: int, y: int, no_lockpicking: bool) -> Chest:
     return Chest.REWARD
 
 
-def open_life_saver(game: Game, saver: Point | None, no_lockpicking: bool) -> None:
+def open_life_saver(game: Game, saver: Point | None, no_lockpicking: bool, saver_owned: bool | None = None) -> None:
     if saver is None:  # the original clicked at (33, -23) here
-        event("Life saver skipped: saver not found")
+        if saver_owned is not False:
+            event("Life saver skipped: saver not found")
         return
     game.click(saver[0] + 33, saver[1] - 23)
     game.sleep(1500 if no_lockpicking else 550)
@@ -97,7 +98,7 @@ def open_life_saver(game: Game, saver: Point | None, no_lockpicking: bool) -> No
 
 
 def process_grid(game: Game, saver: Point | None, no_lockpicking: bool, perfect: bool,
-                 no_reinforced: bool) -> None:
+                 no_reinforced: bool, saver_owned: bool | None = None) -> None:
     count = 0
     state = State.NO_MIMIC
     for row in range(3):
@@ -111,20 +112,25 @@ def process_grid(game: Game, saver: Point | None, no_lockpicking: bool, perfect:
             state = updated_state(count, state, chest, perfect, no_reinforced)
             event("Chest opened", index=count, row=row, col=col, result=chest.name, state=state.name)
             if state == State.OPEN_LIFE_SAVER:
-                open_life_saver(game, saver, no_lockpicking)
+                open_life_saver(game, saver, no_lockpicking, saver_owned)
                 state = State.NORMAL
             count += 1
 
 
-def chest_hunt(game: Game, no_lockpicking: bool, perfect: bool, no_reinforced: bool) -> None:
+def chest_hunt(game: Game, no_lockpicking: bool, perfect: bool, no_reinforced: bool,
+               saver_owned: bool | None = None) -> None:
+    """`saver_owned`: whether the tree's Chest Hunt Saver is bought (Tree.owns), None if not known. Without it the
+    grid has no saver (live 2026-12-18: none in the two hunts before it was bought, one in all 12 after)."""
     event("Chesthunt Started", perfect_strategy=perfect)
     game.sleep(4000 if no_lockpicking else 2000)
     game.save_frame("chesthunt-start")
     saver = find_saver(game)
-    if saver is None:
+    if saver is None and saver_owned is False:
+        event("Chesthunt without a saver", reason="Chest Hunt Saver not bought")
+    elif saver is None:
         event("Chesthunt saver not found")
         game.save_frame("chesthunt-no-saver")
-    process_grid(game, saver, no_lockpicking, perfect, no_reinforced)
+    process_grid(game, saver, no_lockpicking, perfect, no_reinforced, saver_owned)
 
     perfect_found = False
     attempts = 0
@@ -142,7 +148,7 @@ def chest_hunt(game: Game, no_lockpicking: bool, perfect: bool, no_reinforced: b
         if attempts > 200 and not perfect_found:
             event("Chsthunt  Blocked divinity  X, Start Again ")  # exact text of ChestHunt.au3, typos included
             game.save_frame("chesthunt-blocked")
-            process_grid(game, saver, no_lockpicking, perfect, no_reinforced)
+            process_grid(game, saver, no_lockpicking, perfect, no_reinforced, saver_owned)
             attempts = 0
         if game.now() > deadline:
             game.stuck("chest_hunt.end_screen")

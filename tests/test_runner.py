@@ -243,7 +243,7 @@ def test_chest_hunt_is_dispatched(game, fake, jumper, monkeypatch) -> None:
     fake.paint(180, 296, 0x151515)
     Runner(game, Settings(), jumper).tick()
 
-    assert calls == [(True, False, False)]
+    assert calls == [(True, False, False, None)]  # None: the tree not looked at, so Chest Hunt Saver unknown
 
 
 def test_a_coin_on_the_chest_hunt_pixels_is_not_a_chest_hunt(game, fake, jumper, monkeypatch) -> None:

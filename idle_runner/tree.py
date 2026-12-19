@@ -137,6 +137,7 @@ class Tree:
         # bought: nothing unlocks them until another node is bought.
         self.locked: set[str] = set()
         self.seen: frozenset[str] = frozenset()
+        self.looked = False  # the tree was read at least once: `seen` tells what is bought
 
     def buy(self) -> None:
         """Buy nodes in the order until one costs more SP than there is. Leaves the panel open: the runner sends the
@@ -148,6 +149,7 @@ class Tree:
         while (states := self.read()) is not None:
             if clicked and not self.took(clicked, states):
                 return
+            self.looked = True
             if (seen := frozenset(n for n, state in states.items() if state == "bought")) != self.seen:
                 self.seen, self.locked = seen, set()
             name = self.next_node(states)
@@ -160,6 +162,11 @@ class Tree:
                 self.show_layout("min")  # back from "top"
         event("Tree stopped", node=next(iter(self.order), ""), reason="layout not found")
         self.game.save_frame("tree-layout-not-found")
+
+    def owns(self, name: str) -> bool | None:
+        """Whether the node was bought at the last look at the tree; None if it wasn't looked at (or isn't in the
+        order, which is all a look reads)."""
+        return name in self.seen if self.looked and name in self.order else None
 
     def read(self) -> dict[str, str] | None:
         """The state of every node in the order (node_state) from one look at the tree at minimum zoom, where
