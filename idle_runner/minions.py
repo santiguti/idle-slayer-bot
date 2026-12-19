@@ -5,6 +5,10 @@ On the current game version (measured 2026-10-28) every minion has its own butto
 ascending (wiki). The original's "claim all /
 send all" clicks land on the Daily Bonus banner, and its trigger, yellow at (99, 113), is the Ascension
 button's glow (it glows while ascending is "Recommended"), not minions coming back.
+
+On a later game version (live 2026-12-18) a mission is free: its button only says "Send on Mission", and a
+"Send 'em all" button (a grey "All Minions working..." once they all are) sits over the list. The buttons are
+still sent one by one, the same way on both versions.
 """
 from typing import NamedTuple
 
@@ -101,11 +105,14 @@ def trim(glyph: np.ndarray) -> np.ndarray:
 
 def read_mission_cost(game: Game, top: int) -> int | None:
     """The cost on the send button whose top edge is at `top`: the white line with "(-10 SP)", the button's third
-    line in English and its second in Spanish ("Dar Misión (-1,000 SP)", 2026-10-28)."""
+    line in English and its second in Spanish ("Dar Misión (-1,000 SP)", 2026-10-28). 0 for a button with no cost
+    on it: on a later game version a mission is free and the button only says "Send on Mission" (live
+    2026-12-18, next to a "Send 'em all" button over the list). None for a cost that can't be read."""
     # Client x 415-591: inside the button in both layouts (English 415-613, Spanish 398-597), clear of the reward bar
     # beside it and of the list's scrollbar right of the Spanish one.
     button = game.grab(423, top, 599, top + BUTTON_HEIGHT)
     white = (button == 255).all(axis=2)
+    dash = False  # a cost's "-" was seen: then a cost that doesn't read is unreadable, not missing
     for first, end in _bands(white):
         line, mask = button[first:end], white[first:end]
         columns = mask.any(axis=0)
@@ -119,10 +126,12 @@ def read_mission_cost(game: Game, top: int) -> int | None:
                 x += 1
             rows = mask[:, start:x].any(axis=1).nonzero()[0]
             if rows[-1] - rows[0] <= 1:  # the "-", 1 px tall: the digits follow
+                dash = True
                 cost = sp_amount(mask[:, x:], line[:, x:])
                 if cost is not None:
                     return cost  # else a 1 px piece of another glyph ("(" has one): the dash may follow
-    return None
+    # No glyph that flat in "Send on Mission" (the dots of "i" and the accent of "ó" share their letter's columns).
+    return None if dash else 0
 
 
 def buttons(game: Game, color: tuple[int, int, int] = SEND) -> list[tuple[int, int]]:
@@ -319,11 +328,15 @@ def send_minions(game: Game) -> Visit:
                 break
             continue
         top, cost = affordable[0]
+        aways = len(send_buttons(game, AWAY))
         game.click(522, top + heights[top] // 2)  # the button's middle
         deadline = game.now() + 2000
         # It went: the SP dropped by the cost, or ("241 M" doesn't move) the button turned "On a Mission...". A jewel
-        # offer for missing SP does neither.
-        while read_available_sp(game) != available - cost and top not in send_buttons(game, AWAY):
+        # offer for missing SP does neither. A free mission leaves the SP as it was: the button turned, or with
+        # the list moved (the banner over it changes) one more minion is away or one fewer button sends.
+        while not (top in send_buttons(game, AWAY)
+                   or (read_available_sp(game) == available - cost if cost
+                       else len(send_buttons(game, AWAY)) > aways or len(send_buttons(game)) < len(heights))):
             if game.now() > deadline:
                 event("Minion not sent", reason="no effect", cost=cost)
                 game.save_frame("minion-send-no-effect")
