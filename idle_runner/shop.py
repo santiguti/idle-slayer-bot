@@ -478,6 +478,24 @@ class Shop:
                     g.save_frame("quest-section-folded")
                     return
                 g.sleep(50)
+            # The section slides open: the headers under it move down for a moment. Live (2026-12-18 23:10) the
+            # folded Daily Quests header was found three times on its way down, and the clicks on it landed on the
+            # quest rows following it: one opened "Under the Mistletoe"'s dialog. So wait for the list to stand still.
+            if not self.list_still():
+                return
+
+    def list_still(self, timeout_ms: float = 1500) -> bool:
+        """Wait until the Quests list's left edge (FOLD_STRIP) is the same twice 100 ms apart."""
+        g = self.game
+        deadline = g.now() + timeout_ms
+        before = g.grab(*FOLD_STRIP).copy()
+        while g.now() <= deadline:
+            g.sleep(100)
+            now = g.grab(*FOLD_STRIP).copy()
+            if np.array_equal(now, before):
+                return True
+            before = now
+        return False
 
     def take_extra_dailies(self) -> None:
         """With the Quests tab showing: click the "+2" beside the Daily Quests header, once a Daily Quests
