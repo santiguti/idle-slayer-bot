@@ -133,6 +133,15 @@ def test_nothing_is_clicked_without_the_minions_tab(game, fake, event_names) -> 
     assert "Minions not unlocked" in event_names() and "Minions tab not shown" not in event_names()
 
 
+@pytest.mark.parametrize("name", ["no-minions-tab", "send-526", "away-1676", "free-773835"])
+def test_an_empty_place_in_the_tab_bar_is_told_from_the_minions_tab(game, fake, name: str) -> None:
+    # Live 2026-12-18, the Minions node not bought: the empty place was 3F1B07, not 3E260A, so the tab was clicked
+    # twice on every visit (33 "Minions tab not shown" in a day).
+    show_panel(fake, name)
+
+    assert minions.no_minions_tab(game) == (name == "no-minions-tab")
+
+
 def test_a_tab_without_known_buttons_is_kept_for_a_look(game, fake, monkeypatch, events) -> None:
     # Buttons that are neither Send, On a Mission nor Claim: keep a frame to see what they are.
     play_minions_tab(fake, monkeypatch, available=526)
