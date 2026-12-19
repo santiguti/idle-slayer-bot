@@ -38,6 +38,14 @@ QUESTS_ICON = (1000, 690)
 # Phantom Fall's event quests); the header around it is 2A1203, claim buttons are 11A622.
 EXTRA_DAILIES_GREEN = 0x379D37
 EXTRA_DAILIES_HOVER = 0x266E26  # under the pointer: at once after the click, before it goes (live 2026-10-28)
+# Not in the original (measured 2026-12-18, Skylight Spirits): each section of the Quests list (Event Quests,
+# Main Quests, ...) folds under its header, whose white arrow left of its icon points right when folded and down
+# when open. A folded section hides its claim buttons while the Quests tab glows on, so claim_quests ran every
+# 2 s for two hours (20:45-22:49). Folded, the arrow's left edge is a white column 2 px wide and 16 tall at
+# client x 823-824 with the header's brown at x 821; open, it crosses x 821 at its top and is 6 px tall at x 823.
+HEADER_BROWN = (0x2A, 0x12, 0x03)
+FOLD_STRIP = (827, 156, 839, 656)  # client x 819-831, y 125-625: the visible list
+FOLD_ARROW_X = 834  # the arrow's middle (client x 826)
 EXTRA_DAILIES_X = 1188
 WHEEL_PX = 50  # one wheel notch scrolls a shop list by 50 px
 # The ascension panel since the Ultra Ascension node was bought (measured 2026-10-23, client x): Ascend
@@ -75,6 +83,23 @@ def scroll_to_top(game: Game, x: int, y: int, where: str, pause_ms: float = 0) -
         if game.now() > deadline:
             game.stuck(f"{where}.scroll_top")
             return
+
+
+def folded_sections(game: Game) -> list[int]:
+    """The AutoIt y of each folded section's arrow in the Quests list, top to bottom (see HEADER_BROWN)."""
+    strip = game.grab(*FOLD_STRIP)
+    white = (strip >= 0xF0).all(axis=2)
+    brown = (strip == HEADER_BROWN).all(axis=2)
+    edge = white[:, 4] & brown[:, 2] & ~white[:, 0]  # client x 823 white, 821 brown, 819 not white
+    found, start = [], None
+    for y, on in enumerate([*edge, False]):
+        if on and start is None:
+            start = y
+        elif not on and start is not None:
+            if y - start >= 14:
+                found.append(FOLD_STRIP[1] + (start + y - 1) // 2)
+            start = None
+    return found
 
 
 def first_row_after_quest_rewards(game: Game) -> int:
@@ -360,11 +385,14 @@ class Shop:
             g.click(1244, 712)  # close the shop
             return False
         try:
-            self.claim_in_shop()
+            claimed = self.claim_in_shop()
         except BoxOnScreen:  # the shop button keeps glowing: the claim runs again later
             event("Shopping stopped for a Random Box")
+            claimed = True
         g.click(1244, 712)  # close the shop
-        return True
+        if not claimed:  # a reward the list doesn't show: the runner waits before it looks again
+            event("Claim quests: no claim button found")
+        return claimed
 
     def quests_claimable(self, watch_ms: float = 600) -> bool:
         """The Quests tab glows: a reward can be claimed. The glow pulses about once a second and stays above
@@ -388,19 +416,22 @@ class Shop:
             self.claim_in_shop()
         self.game.click(1222, 677)  # close the shop
 
-    def claim_in_shop(self) -> None:
+    def claim_in_shop(self) -> bool:
         """With the shop open: the Quests tab, then every green claim button in it. Leaves the shop open.
-        Raises BoxOnScreen when a Random Box shows up (a silver one was lost to the claim loop on 2026-10-28)."""
+        Returns whether anything was claimed. Raises BoxOnScreen when a Random Box shows up (a silver one
+        was lost to the claim loop on 2026-10-28)."""
         g = self.game
         if not self.select_tab("quests", 1000, 690, sleep_ms=50):
-            return
+            return False
         g.move(1254, 272)
         # The original checks y = 267; while the list bounces past the top, the thumb shrinks and 267
         # shows the track, so it kept wheeling up (blank panel, 2026-10-22). The thumb's top end, at
         # y = 160, stays put.
         scroll_to_top(g, 1254, 160, "claim_quests", pause_ms=20)
         g.sleep(600)
+        self.unfold_sections()
         g.save_frame("claim-quests-start")  # not in the original: shows a claim it can't see (event quests)
+        claimed = False
         deadline = g.now() + STUCK_MS
         while True:
             self.stop_for_box()
@@ -416,6 +447,7 @@ class Shop:
                 g.sleep(100)
             else:
                 event("Quest Claimed")
+                claimed = True
                 g.click(*found)
                 # The button stays green a moment: without this wait it was clicked 2-3 times, ~21 ms apart.
                 settle = g.now() + 1000
@@ -426,6 +458,44 @@ class Shop:
                 break
         self.dailies_day = daily_quests_day()
         g.save_frame("claim-quests-end")
+        return claimed
+
+    def unfold_sections(self) -> None:
+        """Open every folded section of the Quests list, top first (opening one moves the rest down). Not in
+        the original: its claims were in sight on the game versions it was written for."""
+        g = self.game
+        for _ in range(4):  # Event, Main, Daily Quests, and one to spare
+            folded = folded_sections(g)
+            if not folded:
+                return
+            y = folded[0]
+            event("Quest section unfolded")
+            g.click(FOLD_ARROW_X, y)
+            settle = g.now() + 1000
+            while folded_sections(g)[:1] == [y]:
+                if g.now() > settle:
+                    event("Quest section not unfolded")
+                    g.save_frame("quest-section-folded")
+                    return
+                g.sleep(50)
+            # The section slides open: the headers under it move down for a moment. Live (2026-12-18 23:10) the
+            # folded Daily Quests header was found three times on its way down, and the clicks on it landed on the
+            # quest rows following it: one opened "Under the Mistletoe"'s dialog. So wait for the list to stand still.
+            if not self.list_still():
+                return
+
+    def list_still(self, timeout_ms: float = 1500) -> bool:
+        """Wait until the Quests list's left edge (FOLD_STRIP) is the same twice 100 ms apart."""
+        g = self.game
+        deadline = g.now() + timeout_ms
+        before = g.grab(*FOLD_STRIP).copy()
+        while g.now() <= deadline:
+            g.sleep(100)
+            now = g.grab(*FOLD_STRIP).copy()
+            if np.array_equal(now, before):
+                return True
+            before = now
+        return False
 
     def take_extra_dailies(self) -> None:
         """With the Quests tab showing: click the "+2" beside the Daily Quests header, once a Daily Quests

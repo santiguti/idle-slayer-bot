@@ -878,3 +878,100 @@ def test_buy_upgrade_waits_for_the_list_to_settle_at_the_top(game, fake) -> None
     shop.buy_upgrade()
 
     assert (1180, 170) in fake.clicks()
+
+
+def paint_quest_list(fake, name: str) -> None:
+    """A Quests list recorded live (tests/fixtures/quest_sections: client x 800-1279, y 120-629), at its top.
+    "event-folded" (2026-12-18, Skylight Spirits): Event Quests folded (its arrow at client y 143-158), Main Quests
+    open (its arrow at y 210-217) with four locked quests. "event-daily-folded" (23:10): Event Quests and Daily
+    Quests folded (arrows at y 143-158 and 206-221), Main Quests open."""
+    fake.frame[120:630, 800:1280] = read_png(Path(__file__).parent / "fixtures" / "quest_sections" / f"{name}.png")
+
+
+def test_a_folded_section_is_found_and_an_open_one_is_not(game, fake) -> None:
+    paint_quest_list(fake, "event-folded")
+
+    assert shop_module.folded_sections(game) == [150 + OFFSET[1]]  # Event Quests' arrow, not Main Quests'
+
+
+def show_quests_to_claim(fake) -> None:
+    fake.paint(807, 145, 0xFFFFFF)  # the shop is open
+    show_tab(fake, "quests")
+    fake.paint(1000, 690, 0xED8C18)  # the Quests tab glows: something to claim
+
+
+def test_claim_quests_unfolds_a_folded_section_to_claim_in_it(game, fake, event_names) -> None:
+    # 2026-12-18 20:45-22:49: Skylight Spirits' rewards were under the folded Event Quests header; the Quests tab
+    # glowed on and the claim ran every 2 s, finding nothing.
+    paint_quest_list(fake, "event-folded")
+    show_quests_to_claim(fake)
+    arrow = (shop_module.FOLD_ARROW_X, 150 + OFFSET[1])
+
+    def act(action) -> None:
+        if action == client_click(*arrow):  # open: the arrow points down, the event's claim shows
+            fake.paint(819 + OFFSET[0], 143 + OFFSET[1], 0x2A1203, w=16, h=16)
+            fake.paint(819 + OFFSET[0], 147 + OFFSET[1], 0xFFFFFF, w=16, h=2)
+            fake.paint(1160, 300, 0x11A622)
+        elif action == client_click(1160, 300):
+            fake.paint(1160, 300, 0)
+    fake.on_action = act
+    assert Shop(game).claim_quests() is True
+
+    assert fake.clicks().count(arrow) == 1
+    assert "Quest section unfolded" in event_names()
+    assert event_names().count("Quest Claimed") == 1
+
+
+def test_a_header_sliding_down_is_clicked_only_once_the_list_stands_still(game, fake) -> None:
+    # 2026-12-18 23:10: Event Quests and Daily Quests folded. Opening Event Quests slid the Daily Quests header down;
+    # it was found at y 292, 484 and 628 on its way and clicked there, on the quest rows under it.
+    paint_quest_list(fake, "event-daily-folded")
+    daily = fake.frame[185:244, 800:1280].copy()  # the Daily Quests header, its arrow at client y 206-221
+    event_arrow, final = (shop_module.FOLD_ARROW_X, 150 + OFFSET[1]), 500
+    opened = {}
+    real_grab = fake.grab
+
+    def grab(x: int, y: int, w: int, h: int):
+        if "t" in opened:
+            top = min(final, 185 + int(fake.t - opened["t"]) * 2)  # 2 px a ms, then it stays
+            fake.frame[143:630, 800:1280] = (0x3A, 0x3A, 0x3A)
+            fake.frame[top:top + 59, 800:1280] = daily
+            if opened.get("daily"):  # opened in turn: its arrow points down
+                fake.frame[top + 21:top + 37, 819:832] = (0x2A, 0x12, 0x03)
+        return real_grab(x, y, w, h)
+
+    def act(action) -> None:
+        if action == client_click(*event_arrow):
+            opened["t"] = fake.t
+        elif "t" in opened and action == client_click(shop_module.FOLD_ARROW_X, final + 28 + OFFSET[1]):
+            opened["daily"] = True
+    fake.grab = grab
+    fake.on_action = act
+    Shop(game).unfold_sections()
+
+    arrow_clicks = [c for c in fake.clicks() if c[0] == shop_module.FOLD_ARROW_X]
+    assert arrow_clicks == [event_arrow, (shop_module.FOLD_ARROW_X, final + 28 + OFFSET[1])]
+
+
+def test_both_folded_sections_are_found_on_a_recorded_list(game, fake) -> None:
+    paint_quest_list(fake, "event-daily-folded")
+
+    assert shop_module.folded_sections(game) == [150 + OFFSET[1], 213 + OFFSET[1]]  # Event and Daily Quests
+
+
+def test_a_section_that_does_not_unfold_is_reported(game, fake, events) -> None:
+    paint_quest_list(fake, "event-folded")
+    show_quests_to_claim(fake)
+    Shop(game).claim_quests()
+
+    assert "Quest section not unfolded" in [r["event"] for r in events()]
+    assert "quest-section-folded" in [r.get("label") for r in events()]
+
+
+def test_a_glowing_quests_tab_without_a_claim_in_sight_is_left_for_later(game, fake, event_names) -> None:
+    # The runner waits QUESTS_HOLDOFF_MS after a False, instead of opening the shop again at once.
+    show_quests_to_claim(fake)
+
+    assert Shop(game).claim_quests() is False
+    assert "Claim quests: no claim button found" in event_names()
+    assert fake.clicks()[-1] == (1244, 712)
