@@ -687,6 +687,9 @@ def test_buy_upgrade_buys_a_claimed_quest_reward_row(game, fake, event_names) ->
 @pytest.mark.parametrize(("name", "expected"), [
     ("reward-unclaimed", 266),  # Chocolate Bar, grey "Quest Reward" (2026-10-22): start at the 2nd row
     ("reward-buyable", 170),    # Dracula's Tooth, green "Unlock 200 Sx" (2026-10-23): buy it
+    # Christmas (2026-12-18): four upgrades, then Michael's Christmas Song's grey "Quest Reward" (and more rewards
+    # further down, between upgrades). It scrolled past all of them to the end of the list, buying none above.
+    ("rewards-between-upgrades", 170),
 ])
 def test_first_row_after_quest_rewards_on_recorded_frames(game, fake, name: str, expected: int) -> None:
     fake.frame[115:585, 800:1270] = read_png(Path(__file__).parent / "fixtures" / "quest_rewards" / f"{name}.png")
@@ -878,3 +881,50 @@ def test_buy_upgrade_waits_for_the_list_to_settle_at_the_top(game, fake) -> None
     shop.buy_upgrade()
 
     assert (1180, 170) in fake.clicks()
+
+
+def paint_list(fake, kinds: list[str]) -> None:
+    """Upgrades rows from the list's top as paint_upgrades paints them, in any order: "buy" (green button),
+    "red" (unaffordable) or "reward" (blue, grey "Quest Reward"). Only y 153-609 shows."""
+    fake.paint(800, 153, 0x454545, w=472, h=457)
+    for i, kind in enumerate(kinds):
+        top = 153 + 96 * i
+        if top > 609:
+            break
+        h = min(95, 609 - top)
+        fake.paint(800, top, 0x000000, w=472, h=3)
+        fake.paint(1100, top + 3, QUEST_REWARD_BLUE if kind == "reward" else 0x454545, w=50, h=h - 2)
+        button = {"buy": 0x11A622, "red": 0xA91111, "reward": shop_module.QUEST_REWARD_GREY}[kind]
+        fake.paint(1160, top + 3, button, w=40, h=h - 2)
+    if 153 + 96 * len(kinds) <= 609:
+        fake.paint(800, 153 + 96 * len(kinds), 0x000000, w=472, h=3)
+
+
+def test_buy_upgrade_steps_over_quest_reward_rows_between_upgrades(game, fake, event_names) -> None:
+    # Christmas (2026-12-18): Quest Reward rows sit between upgrades. Every upgrade is bought, none skipped.
+    show_tab(fake, "upgrades")
+    rows = ["buy", "reward", "buy", "reward", "red"]
+
+    def buy(action: tuple) -> None:
+        for i, kind in enumerate(rows):
+            if action == client_click(1180, 170 + 96 * i) and kind == "buy":
+                del rows[i]  # bought: the rows under it move up
+                paint_list(fake, rows)
+                return
+    paint_list(fake, rows)
+    fake.on_action = buy
+    shop = Shop(game)
+    shop.loop_amount = 6
+    shop.buy_upgrade()
+
+    assert rows == ["reward", "reward", "red"]
+    assert fake.clicks().count((1180, 170)) == 1 and fake.clicks().count((1180, 266)) == 1
+    assert ("button", 5, True) not in fake.actions  # no scrolling: the top row can be bought
+    assert "Quest Reward rows skipped" not in event_names()
+
+
+def test_only_the_quest_reward_rows_at_the_top_are_scrolled_past(game, fake) -> None:
+    show_tab(fake, "upgrades")
+    paint_list(fake, ["reward", "buy", "reward", "buy"])  # the fake list can't scroll: it stays put
+
+    assert first_row_after_quest_rewards(game) == 266  # the row after the first reward, not after the second
