@@ -17,29 +17,29 @@ from idle_runner.game import Game
 from idle_runner.log import event
 from idle_runner.shop import Shop
 
-# Each setting the bot needs, by its English name: its label's right edge (client x) and white pixels in English
-# and in Spanish (measured 2026-10-28 on Linux; Spanish names in the comments), and the state it needs.
-SETTINGS: dict[str, tuple[tuple[tuple[int, int], ...], bool]] = {
+# Each setting the bot needs, by its English name: its Spanish label's right edge (client x) and white pixels
+# (measured 2026-10-28 on Linux; the label in the comments), and the state it needs. English: ENGLISH_LABELS.
+SETTINGS: dict[str, tuple[tuple[int, int], bool]] = {
     # the coin, bonus and SP readers read plain numbers
-    "Use scientific notation": (((680, 722), (695, 750)), False),  # "Usar notación científica"
-    "Disable custom cursor": (((680, 713), (818, 1058)), True),  # "Desactivar el cursor personalizado"
-    "Rounded bulk buy": (((635, 700), (744, 912)), True),  # "Compra masiva redondeada"
+    "Use scientific notation": ((695, 750), False),  # "Usar notación científica"
+    "Disable custom cursor": ((818, 1058), True),  # "Desactivar el cursor personalizado"
+    "Rounded bulk buy": ((744, 912), True),  # "Compra masiva redondeada"
     # Locked event rewards would sit in the Upgrades list. "Ocultar recompensas de Misiones Bloqueadas": two
     # lines, told by the first.
-    "Hide locked Quest rewards": (((731, 911), (801, 1127)), True),
-    "Confirm dialogue when activating the Portal": (((846, 1360), (848, 1204)), False),  # "Confirmar diálogo al
-                                                                                        # activar el portal"
+    "Hide locked Quest rewards": ((801, 1127), True),
+    "Confirm dialogue when activating the Portal": ((848, 1204), False),  # "Confirmar diálogo al activar el portal"
 }
-# Windows only (Linux keeps its exact fingerprints above and its reading as it was: it works there). On Windows a
-# label's white count moves a few pixels with the list's fractional scroll position (live 2026-11-12, English):
-# "Use scientific notation" 720/722/723/731, "Disable custom cursor" 713/721, "Rounded bulk buy" 706/712, "Hide
-# locked..." 911/929, "Confirm..." 1359/1360. So on Windows an English label is its exact right edge and a white
-# count in a range around those. 680 is the only right edge two labels of the Windows list share (the whole list
-# measured): those two are told by their first letter, the white pixels in the label's first 6 columns ("U" 29,
-# "D" 39, the same in every reading). Entry: right edge, white count range, first-letter range or None.
+# A label's white count moves a few pixels with the list's fractional scroll position (English, live on Windows
+# 2026-11-12, and on Linux 2026-12-22, where exact counts missed four settings in one check): "Use scientific
+# notation" 720/722/723/731, "Disable custom cursor" 713/721, "Rounded bulk buy" 700/706/712, "Hide locked..." 911/929,
+# "Confirm..." 1359/1360. So an English label is its exact right edge and a white count in a range around those. 680 is
+# the only right edge two labels of the list share (the whole list measured): those two are told by their first
+# letter, the white pixels in the label's first 6 columns ("U" 29, "D" 39, the same in every reading). Entry: right
+# edge, white count range, first-letter range or None.
+# ponytail: the Spanish counts are still exact, only measured once; give them ranges when the list is measured again.
 ON_WINDOWS = sys.platform == "win32"
 FIRST_LETTER_COLUMNS = 6
-WINDOWS_SETTINGS: dict[str, tuple[int, tuple[int, int], tuple[int, int] | None]] = {
+ENGLISH_LABELS: dict[str, tuple[int, tuple[int, int], tuple[int, int] | None]] = {
     "Use scientific notation": (680, (705, 745), (20, 34)),
     "Disable custom cursor": (680, (700, 735), (35, 50)),
     "Rounded bulk buy": (635, (690, 725), None),
@@ -48,9 +48,9 @@ WINDOWS_SETTINGS: dict[str, tuple[int, tuple[int, int], tuple[int, int] | None]]
 }
 
 
-def _windows_label(name: str, right: int, white: int, first_letter: int) -> bool:
-    """Whether a label on the Windows build is the setting `name` (see WINDOWS_SETTINGS)."""
-    edge, (low, high), letter = WINDOWS_SETTINGS[name]
+def _english_label(name: str, right: int, white: int, first_letter: int) -> bool:
+    """Whether a label is the setting `name` in English (see ENGLISH_LABELS)."""
+    edge, (low, high), letter = ENGLISH_LABELS[name]
     return (right == edge and low <= white <= high
             and (letter is None or letter[0] <= first_letter <= letter[1]))
 
@@ -104,8 +104,8 @@ def read_toggles(game: Game) -> dict[str, bool]:
         columns = np.nonzero(band.any(axis=0))[0]
         label = (int(columns.max()) + 445, int(band.sum()))
         first_letter = int(band[:, columns.min():columns.min() + FIRST_LETTER_COLUMNS].sum())
-        for name, (fingerprints, _) in SETTINGS.items():
-            if label in fingerprints or (ON_WINDOWS and _windows_label(name, *label, first_letter)):
+        for name, (spanish, _) in SETTINGS.items():
+            if label == spanish or _english_label(name, *label, first_letter):
                 box = pixels[max(0, start - 8):end + 8, :75]  # the toggle, client x 365-439
                 found[name] = int((box == ON).all(axis=2).sum()) > int((box == OFF).all(axis=2).sum())
     return found

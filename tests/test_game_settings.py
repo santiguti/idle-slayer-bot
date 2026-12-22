@@ -92,12 +92,16 @@ def test_windows_tells_the_two_labels_ending_at_680_by_their_first_letter(game, 
     assert read_toggles(game) == {"Disable custom cursor": False, "Use scientific notation": True}
 
 
-def test_linux_reads_only_its_own_fingerprints(game, fake) -> None:
-    # The Windows counts are a Windows-only addition: Linux reads exactly what it read before.
+def test_linux_reads_labels_drawn_a_fraction_of_a_pixel_elsewhere(game, fake) -> None:
+    # Live 2026-12-22 on Linux: a check missed four settings that were in the list, and a second look measured the
+    # counts of these Windows frames: 723, 712 and 1359, where Linux only knew 722, 700 and 1360.
     fake.frame[:] = windows_page(WIN_AT24)
-    assert read_toggles(game) == {"Disable custom cursor": True}
+    assert read_toggles(game) == {"Use scientific notation": False, "Disable custom cursor": True}
+    fake.frame[:] = windows_page(WIN_AT24_SETTLED)
+    assert read_toggles(game) == {"Use scientific notation": False, "Disable custom cursor": True}
     fake.frame[:] = windows_page(WIN_AT30)
-    assert read_toggles(game) == {"Hide locked Quest rewards": True}
+    assert read_toggles(game) == {"Rounded bulk buy": True, "Hide locked Quest rewards": True,
+                                  "Confirm dialogue when activating the Portal": False}
 
 
 def test_a_list_elsewhere_reads_nothing(game, fake) -> None:
