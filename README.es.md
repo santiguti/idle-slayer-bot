@@ -144,7 +144,7 @@ La primera vez que el bot pulsa una tecla, KDE Plasma en Wayland pregunta si lo 
 | 🛡️ **Ascensiones seguras** | Nunca hace clic en el botón **Ultra Ascender**: confirma en un lugar seguro, y solo cuando aparece el diálogo de confirmación. Nunca usa Ultra Ascender. |
 | ♻️ **Preparado para la Ultra Ascensión** | Maneja el juego después de una Ultra Ascensión: una tienda sin la pestaña Misiones, sin la pestaña de súbditos y con un solo botón Ascender. |
 | 🔧 **Nunca se traba** | Una pantalla que no aparece queda registrada con una captura y se saltea. Después de 5 errores seguidos se detiene de forma segura. |
-| 📼 **Caja negra** | Guarda la última hora de juego. Pulsa **Marcar problema** y ese momento queda guardado para siempre. |
+| 📼 **Caja negra** | Guarda los últimos 10 minutos de juego. Pulsa **Marcar problema** y ese momento queda guardado para siempre. |
 | 📐 **Control de la ventana** | Se pausa con un aviso mientras la ventana no mide 1280x720. |
 | 🧪 **Tests automáticos** | Más de 600 tests, muchos con capturas reales del juego. |
 
@@ -229,12 +229,13 @@ Las coordenadas del código están en el marco del script original de AutoIt (la
 - `logs/events.jsonl`: un objeto JSON por evento (`ts`, `event` y campos extra), para analizar. Las lecturas del bonus de ascensión son eventos `Ascend bonus` con un campo `percent`.
 - `logs/frames/`: capturas PNG al empezar y terminar los minijuegos, en los tiempos de espera de seguridad (`stuck-*`), en los errores (`crash-*`), en los bonus de ascensión ilegibles y en los nodos del árbol que no se compraron.
 - `.venv/bin/python -m idle_runner stats`: cantidad de eventos y duración de las rutinas.
-- `logs/blackbox/`: la caja negra. Mientras el bot juega, un proceso aparte guarda la ventana del juego `blackbox_fps` veces por segundo (4 por defecto, unos 100 KB por cuadro) y conserva los últimos `blackbox_minutes` (60 por defecto, unos 1,4 GB).
-- `logs/marks/<hora>-<motivo>/`: cuadros guardados para siempre, con un `note.txt`:
+- `logs/blackbox/`: la caja negra. Mientras el bot juega, un proceso aparte guarda la ventana del juego `blackbox_fps` veces por segundo (2 por defecto, unos 100 KB por cuadro) y conserva los últimos `blackbox_minutes` (10 por defecto, unos 120 MB).
+- `logs/marks/<hora>-<motivo>/`: cuadros que se conservan cuando la caja negra avanza, con un `note.txt`:
   - los guarda la propia caja negra alrededor de cada anomalía que registra el bot (desde un minuto antes hasta 30 s después; ver `ANOMALIES` en `idle_runner/blackbox.py`);
   - y también **Marcar problema** en la ventana, o `.venv/bin/python -m idle_runner mark "lo que viste"`: los últimos 5 minutos. Marca en cuanto notes algo.
 
-  Los cuadros son enlaces duros, así que una marca no ocupa espacio extra hasta que la caja negra borra su copia. Borra las marcas viejas a mano.
+  Los cuadros son enlaces duros, así que una marca no ocupa espacio extra hasta que la caja negra borra su copia.
+- `recordings_max_mb` (500 por defecto, 0 = sin límite) limita `frames/`, `blackbox/` y las marcas automáticas en conjunto: al pasarlo se borra lo más viejo. Las marcas que haces tú no se borran nunca; bórralas a mano. Para depurar con el historial largo de antes, usa `blackbox_fps = 4`, `blackbox_minutes = 60` y `recordings_max_mb = 0`.
 - `.venv/bin/python -m idle_runner blackbox`: solo la caja negra, por ejemplo mientras juegas tú.
 - Cada clic, paso de rueda y tecla mantenida que envía el bot está en `idle_runner.log` (no en la consola). Los toques del saltador solo aparecen con `log_level = "DEBUG"`.
 

@@ -142,7 +142,7 @@ The first time the bot presses a key, KDE Plasma on Wayland asks whether to allo
 | 🛡️ **Safe ascending** | Never clicks the **Ultra Ascend** button: it confirms on a safe spot, and only once the "Are you sure?" dialog is up. It never Ultra Ascends. |
 | ♻️ **Ultra Ascension aware** | Handles the game after an Ultra Ascension: a shop without the Quests tab, no Minions tab, a single Ascend button. |
 | 🔧 **Never gets stuck** | A screen that never shows up is logged with a screenshot and skipped. After 5 errors in a row it stops safely. |
-| 📼 **Black box** | Keeps the last hour of gameplay. Press **Mark problem** and that moment is saved for good. |
+| 📼 **Black box** | Keeps the last 10 minutes of gameplay. Press **Mark problem** and that moment is saved for good. |
 | 📐 **Window check** | Pauses with a warning while the window isn't 1280x720. |
 | 🧪 **Automated tests** | Over 600 tests, many replaying real game screenshots. |
 
@@ -227,12 +227,13 @@ Coordinates in the code are in the original AutoIt script's frame (window includ
 - `logs/events.jsonl`: one JSON object per event (`ts`, `event`, extra fields), for analysis. Ascend-bonus readings are `Ascend bonus` events with a `percent` field.
 - `logs/frames/`: PNG screenshots at minigame start/end, safety-net timeouts (`stuck-*`), crashes (`crash-*`), unreadable ascend bonuses and tree nodes that weren't bought.
 - `.venv/bin/python -m idle_runner stats`: event counts and routine durations.
-- `logs/blackbox/`: the black box. While the bot runs, a separate process saves the game window `blackbox_fps` times a second (default 4, about 100 KB a frame) and keeps the last `blackbox_minutes` (default 60, about 1.4 GB).
-- `logs/marks/<time>-<why>/`: frames kept for good, with a `note.txt`:
+- `logs/blackbox/`: the black box. While the bot runs, a separate process saves the game window `blackbox_fps` times a second (default 2, about 100 KB a frame) and keeps the last `blackbox_minutes` (default 10, about 120 MB).
+- `logs/marks/<time>-<why>/`: frames kept after the black box moves on, with a `note.txt`:
   - by the black box itself around every anomaly the bot logs (a minute before to 30 s after; see `ANOMALIES` in `idle_runner/blackbox.py`);
   - by **Mark problem** in the window, or `.venv/bin/python -m idle_runner mark "what you saw"`: the last 5 minutes. Mark as soon as you notice something.
 
-  The frames are hard links, so a mark costs no extra space until the black box prunes its copy. Delete old marks by hand.
+  The frames are hard links, so a mark costs no extra space until the black box prunes its copy.
+- `recordings_max_mb` (default 500, 0 = no limit) caps `frames/`, `blackbox/` and the automatic marks together: past it, the oldest are deleted. Marks you make yourself are never deleted; remove them by hand. To debug with the longer history of before, use `blackbox_fps = 4`, `blackbox_minutes = 60` and `recordings_max_mb = 0`.
 - `.venv/bin/python -m idle_runner blackbox`: only the black box, e.g. while you play by hand.
 - Every click, wheel notch and key hold the bot sends is in `idle_runner.log` (not on the console). The jumper's taps are only there at `log_level = "DEBUG"`.
 

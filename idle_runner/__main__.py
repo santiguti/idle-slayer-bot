@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from idle_runner import NAME, __version__
-from idle_runner.blackbox import BlackBox, mark
+from idle_runner.blackbox import BlackBox, limit_disk, mark
 from idle_runner.png import write_png
 from idle_runner.process import self_command, single_instance, stop_on_stdin_eof
 from idle_runner.config import Settings, load_settings
@@ -110,6 +110,8 @@ def run_bot(config_path: Path, stop_on_eof: bool = False) -> int:
         # It stops when this pipe closes: here, or by the OS if this process is killed outright.
         recorder = subprocess.Popen(self_command("blackbox", "--config", str(config_path), "--stop-on-stdin-eof"),
                                     stdin=subprocess.PIPE)
+    else:  # ponytail: only at start; screenshots alone grow slowly, check on a timer if that changes
+        limit_disk(log_dir, settings.recordings_max_mb)
     try:
         runner.run()
     finally:
@@ -133,7 +135,8 @@ def run_blackbox(config_path: Path, stop_on_eof: bool = False) -> int:
     install_stop_signals()
     if stop_on_eof:
         stop_on_stdin_eof(sys.stdin)
-    box = BlackBox(open_backend(settings.window_name), Path(settings.log_dir), settings.blackbox_minutes)
+    box = BlackBox(open_backend(settings.window_name), Path(settings.log_dir), settings.blackbox_minutes,
+                   settings.recordings_max_mb)
     try:
         box.run(settings.blackbox_fps)
     except KeyboardInterrupt:  # Ctrl+C reaches the bot and its black box alike

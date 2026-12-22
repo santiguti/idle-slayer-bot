@@ -111,6 +111,14 @@ def test_black_box_settings(tmp_path) -> None:
         load_settings(write(tmp_path, "[debug]\nblackbox_minutes = 0\n"))
 
 
+def test_a_new_install_is_light_on_the_disk(tmp_path) -> None:
+    # Santi, 2026-12-22: the logs filled a normal player's disk with GBs in a few days.
+    s = load_settings(write(tmp_path, ""))
+    assert (s.blackbox_fps, s.blackbox_minutes, s.recordings_max_mb) == (2, 10, 500)
+    with pytest.raises(ValueError, match="recordings_max_mb must be >= 0"):
+        load_settings(write(tmp_path, "[debug]\nrecordings_max_mb = -1\n"))
+
+
 def test_dump_settings_round_trips(tmp_path) -> None:
     settings = Settings(window_name='Idle "Slayer"', auto_buy_upgrades=True, auto_buy_minutes=2.5,
                         jump_interval_ms=120, blackbox_fps=0)
