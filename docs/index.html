@@ -156,7 +156,7 @@
   fetch("https://api.github.com/repos/santiguti/idle-slayer-bot/releases?per_page=10")
     .then(r => r.ok ? r.json() : Promise.reject(r.status))
     .then(releases => {
-      const release = releases.find(r => !r.draft && r.assets.length);
+      const release = releases.find(r => !r.draft && !r.prerelease && r.assets.length);
       if (!release) return;
       const asset = suffix => release.assets.find(a => a.name.endsWith(suffix));
       const linux = asset("-linux-x64.tar.gz"), win = asset("-windows-x64.zip");
