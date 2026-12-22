@@ -325,6 +325,7 @@ de bonus de MpS, o cada 30 minutos como máximo (Configuración, Ascensión)."""
     "shop not open": "la tienda no se abrió",
     "no Settings button": "no apareció el botón Ajustes",
     "dialog not shown": "no apareció el diálogo",
+    "dialog closed": "el diálogo se cerró",
     "ascend button not found": "no se encontró el botón Ascender",
     "no dialog after the Ascend click": "no apareció el diálogo después de pulsar Ascender",
     "nothing to claim": "nada que reclamar",

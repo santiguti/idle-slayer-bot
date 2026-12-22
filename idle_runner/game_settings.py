@@ -214,6 +214,14 @@ def check_game_settings(game: Game, shop: Shop) -> bool:
     for _ in range(MAX_PAGES):
         game.wheel(up=False, notches=PAGE_NOTCHES)
         game.sleep(500)  # a notch is usually drawn within 30 ms
+        # Not in the original. The dialog can close under the bot: live 2026-12-18 11:15 (Windows), a click while
+        # the player was switching windows closed it after it opened, the bot read the "⋮" menu behind it for 12
+        # pages and reported all five settings missing. Read only while its Cancel button shows.
+        if not game.pixel_is(791, 631, CANCEL_RED):
+            event("Game settings not checked", reason="dialog closed")
+            game.save_frame("settings-dialog-closed")
+            _close(game)
+            return False
         found |= read_toggles(game)
         if len(found) == len(SETTINGS):
             break
