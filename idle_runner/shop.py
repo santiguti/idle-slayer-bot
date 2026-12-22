@@ -24,11 +24,10 @@ BUY_ALL_POINT = (1240, 636)
 # The five-tab bar shows until quests are unlocked again after an Ultra Ascension. There, the Quests click
 # (1000, 690) opens the Jewels shop (outfits bought with jewels).
 X_TAB_RED = 0xA61010
-# Not in the original (measured 2026-10-22): event quests (new on 2026-10-21) put their rewards at the
-# top of the Upgrades list as blue "Quest Reward" rows that can't be bought.
-QUEST_REWARD_BLUE = 0x0B6BA1  # their background, at x = 1130
-# Their button at x = 1180: grey "Quest Reward" until the event quest's reward is claimed, then a normal
-# "Unlock" button (green 11A622 when affordable): the row stays blue but can be bought (2026-10-23).
+# Not in the original (measured 2026-10-22): quest rewards show in the Upgrades list as rows that can't be bought, an
+# event's on blue, the others on the usual grey (Adult Yeti, live 2026-12-22). Their button at x = 1180 is a grey
+# "Quest Reward" until the quest's reward is claimed, then a normal "Unlock" (green 11A622 when affordable): the row
+# can be bought (2026-10-23).
 QUEST_REWARD_GREY = 0x7A7A7A
 # The Quests tab's icon: E03C28 at rest (639 frames recorded 2026-10-22, green always 0x3C). While something
 # can be claimed it pulses towards ED8C18 (green up to 0xA5) about once a second, selected or not.
@@ -78,18 +77,18 @@ def scroll_to_top(game: Game, x: int, y: int, where: str, pause_ms: float = 0) -
 
 
 def quest_reward_row(game: Game, top: int, bottom: int) -> bool:
-    """The Upgrades row in y top..bottom is an unclaimed "Quest Reward" (blue, grey button): it can't be bought."""
-    return (game.pixel_search(1180, top, 1180, bottom, QUEST_REWARD_GREY) is not None
-            and game.pixel_search(1130, top, 1130, bottom, QUEST_REWARD_BLUE) is not None)
+    """The Upgrades row in y top..bottom is an unclaimed "Quest Reward" (grey button): it can't be bought. Told by its
+    button alone: the background is blue only for an event's rewards."""
+    return game.pixel_search(1180, top, 1180, bottom, QUEST_REWARD_GREY) is not None
 
 
 def first_row_after_quest_rewards(game: Game) -> int:
-    """Scroll the Upgrades list past the "Quest Reward" rows (blue, grey button) at its top; return the y of the
+    """Scroll the Upgrades list past the "Quest Reward" rows (grey button) at its top; return the y of the
     next row.
 
     BuyUpgrade only ever buys the top row (y = 170), so those rows stopped it at once. Rows are 96 px
     apart and a notch scrolls 50 px, so this scrolls until the next row's separator is within one
-    notch of the list top, then returns the same y the original uses for the top row. Blue rows with a
+    notch of the list top, then returns the same y the original uses for the top row. Rows with a
     buy button are claimed rewards and are bought like any other row. Quest Reward rows further down,
     between upgrades (Christmas, 2026-12-18), are left to buy_upgrade, which steps over them: scrolling
     past the lowest one in sight went on to the end of the list (24-29 notches), past every upgrade above it.
