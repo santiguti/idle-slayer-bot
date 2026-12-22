@@ -243,6 +243,14 @@ Coordinates in the code are in the original AutoIt script's frame (window includ
 
 Idle Slayer Bot is free and always will be. If it saves you some clicks and you'd like to say thanks, you can [buy me a coffee on Ko-fi](https://ko-fi.com/santiguti). Bug reports and ideas in [Issues](../../issues) help just as much.
 
+## 🤝 Contributing
+
+Bug reports and fixes are welcome. For a bug, open an [issue](../../issues) with the matching part of `logs/idle_runner.log`, or send a pull request with a test that fails without the fix. For a new feature, open an issue first so we can agree on it before you write the code.
+
+Thanks to everyone who has [contributed code](../../graphs/contributors):
+
+- [@lukezamboni](https://github.com/lukezamboni): Bonus Stages recognised again after a game update, and fixes to the game settings check and the Minions tab.
+
 ## 🙏 Credits
 
 - This project started as a Linux port of [Devil4ngle](https://github.com/Devil4ngle)'s [Idle Runner](https://github.com/Devil4ngle/Idle_Slayer_Script), a Windows AutoIt script, and kept its name until v3.0.0. Its detection logic, coordinates and timings are still the base of the bot.

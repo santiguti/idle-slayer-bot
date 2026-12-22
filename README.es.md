@@ -245,6 +245,14 @@ Las coordenadas del código están en el marco del script original de AutoIt (la
 
 Idle Slayer Bot es gratis y lo va a seguir siendo. Si te ahorra unos cuantos clics y quieres agradecerlo, puedes [invitarme un café en Ko-fi](https://ko-fi.com/santiguti). Los reportes de errores y las ideas en [Issues](../../issues) ayudan igual.
 
+## 🤝 Contribuciones
+
+Los reportes de errores y los arreglos son bienvenidos. Si encuentras un error, abre un [issue](../../issues) con la parte correspondiente de `logs/idle_runner.log`, o envía un pull request con un test que falle sin el arreglo. Si quieres proponer una función nueva, abre primero un issue para acordarla antes de escribir el código.
+
+Gracias a quienes han [aportado código](../../graphs/contributors):
+
+- [@lukezamboni](https://github.com/lukezamboni): los Bonus Stages se reconocen de nuevo tras una actualización del juego, y arreglos en la revisión de los ajustes del juego y en la pestaña de súbditos.
+
 ## 🙏 Créditos
 
 - Este proyecto empezó como una versión para Linux de [Idle Runner](https://github.com/Devil4ngle/Idle_Slayer_Script), el script de AutoIt para Windows de [Devil4ngle](https://github.com/Devil4ngle), y llevó su nombre hasta la v3.0.0. Su lógica de detección, sus coordenadas y sus tiempos siguen siendo la base del bot.
