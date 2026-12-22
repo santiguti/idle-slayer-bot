@@ -77,24 +77,38 @@ def scroll_to_top(game: Game, x: int, y: int, where: str, pause_ms: float = 0) -
             return
 
 
+def quest_reward_row(game: Game, top: int, bottom: int) -> bool:
+    """The Upgrades row in y top..bottom is an unclaimed "Quest Reward" (blue, grey button): it can't be bought."""
+    return (game.pixel_search(1180, top, 1180, bottom, QUEST_REWARD_GREY) is not None
+            and game.pixel_search(1130, top, 1130, bottom, QUEST_REWARD_BLUE) is not None)
+
+
 def first_row_after_quest_rewards(game: Game) -> int:
-    """Scroll the Upgrades list past its "Quest Reward" rows (blue, grey button); return the y of the next row.
+    """Scroll the Upgrades list past the "Quest Reward" rows (blue, grey button) at its top; return the y of the
+    next row.
 
     BuyUpgrade only ever buys the top row (y = 170), so those rows stopped it at once. Rows are 96 px
     apart and a notch scrolls 50 px, so this scrolls until the next row's separator is within one
     notch of the list top, then returns the same y the original uses for the top row. Blue rows with a
-    buy button are claimed rewards and are bought like any other row.
+    buy button are claimed rewards and are bought like any other row. Quest Reward rows further down,
+    between upgrades (Christmas, 2026-12-18), are left to buy_upgrade, which steps over them: scrolling
+    past the lowest one in sight went on to the end of the list (24-29 notches), past every upgrade above it.
     """
     def lowest(color: int, x: int) -> Point | None:
         return game.pixel_search(x, 609, x, FIRST_SEPARATOR_Y, color)  # bottom-up
 
     def rewards_end() -> int | None:
-        """The separator under the lowest Quest Reward row (610 if it runs past the list), or None."""
-        grey = lowest(QUEST_REWARD_GREY, 1180)
-        if grey is None or not game.pixel_is(1130, grey[1], QUEST_REWARD_BLUE):
-            return None
-        below = game.pixel_search(1180, grey[1], 1180, 609, 0x000000)  # the button's text outline is 140C1C
-        return below[1] if below else 610
+        """The separator under the Quest Reward rows from the top of the list (610 if they run past the
+        list), or None if the top row isn't one."""
+        end, top = None, FIRST_SEPARATOR_Y
+        while top < 609:
+            # The next separator; the button's text outline is 140C1C, and a separator is 3 px tall.
+            below = game.pixel_search(1180, top + 3, 1180, 609, 0x000000)
+            bottom = below[1] if below else 610
+            if not quest_reward_row(game, top, bottom - 1):
+                break
+            end, top = bottom, bottom
+        return end
 
     end = rewards_end()
     notches = 0
@@ -289,6 +303,9 @@ class Shop:
                 y += 96
                 continue
             if not (g.pixel_is(1180, y + 10, 0x11A622) or g.pixel_is(1180, y + 10, 0x0C7418)):
+                if quest_reward_row(g, top, bottom):  # between upgrades: the rows under it can be bought
+                    y += 96
+                    continue
                 break
             bought = True
             self.upgrades_bought += 1
