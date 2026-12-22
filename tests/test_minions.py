@@ -62,6 +62,37 @@ def test_a_cost_whose_digits_do_not_read_is_not_free(game, fake) -> None:
     assert read_mission_cost(game, WHITE_KNIGHT) is None
 
 
+def hide_text(fake, top: int, first: int, last: int, color: tuple[int, int, int]) -> None:
+    """Repaint the white text in rows first..last of the send button at AutoIt y `top`."""
+    box = fake.frame[top - OFFSET[1] + first:top - OFFSET[1] + last + 1, 415:592]
+    box[(box == 255).all(axis=2)] = color
+
+
+@pytest.mark.parametrize(("name", "top", "first", "last", "color"), [
+    ("send-526", WHITE_KNIGHT, 76, 100, minions.SEND),  # "Send on Mission" shows, its "(-10 SP)" doesn't
+    ("send-526", WHITE_KNIGHT, 0, 120, (254, 254, 254)),  # no text in pure white, as while it fades in
+    ("send-526", WHITE_KNIGHT, 86, 88, minions.SEND),  # the "-" is gone, the digits still show
+    ("es-send-149022", 151, 60, 90, minions.SEND),  # "Dar Misión" shows, its "(-1,000 SP)" doesn't
+])
+def test_a_paid_mission_whose_cost_is_not_seen_is_not_free(game, fake, name, top, first, last, color) -> None:
+    # Taken for free it would be clicked without enough SP, and the game may offer to pay with jewels.
+    show_panel(fake, name)
+    hide_text(fake, top, first, last, color)
+
+    assert read_mission_cost(game, top) is None
+
+
+def test_a_free_mission_in_spanish(game, fake) -> None:
+    # Not recorded yet: the words of the paid button alone, centred as the English free one's are.
+    show_panel(fake, "es-send-149022")
+    top = 151 - OFFSET[1]
+    words = fake.frame[top + 37:top + 60, 415:592].copy()
+    fake.frame[top + 30:top + 95, 415:592] = minions.SEND
+    fake.frame[top + 49:top + 72, 415:592] = words
+
+    assert read_mission_cost(game, 151) == 0
+
+
 def test_minions_on_a_mission_have_no_send_button(game, fake) -> None:
     show_panel(fake, "away-1676")
 
@@ -142,6 +173,22 @@ def test_sends_free_missions_and_sees_each_one_go(game, fake, monkeypatch, event
 def test_a_free_mission_whose_click_does_nothing_is_not_counted(game, fake, monkeypatch, events) -> None:
     # With nothing to take off the SP, "the SP dropped by the cost" holds at once: the button has to turn.
     play_free_tab(fake, monkeypatch, takes_effect=False)
+
+    assert send_minions(game) == Visit([], bonus=False)
+    assert any(r["event"] == "Minion not sent" and r["reason"] == "no effect" for r in events())
+
+
+def test_a_dialog_over_the_list_is_not_a_mission_sent(game, fake, monkeypatch, events) -> None:
+    # A dialog (such as the jewel offer) hides the send buttons: fewer of them is no sign that a minion left.
+    play_free_tab(fake, monkeypatch, takes_effect=False)
+    act = fake.on_action
+
+    def dialog_opens(action: tuple) -> None:
+        act(action)
+        if action[0] == "click" and in_button((action[1] + OFFSET[0], action[2] + OFFSET[1]), 335):
+            fake.frame[200:560, 300:980] = 40
+
+    fake.on_action = dialog_opens
 
     assert send_minions(game) == Visit([], bonus=False)
     assert any(r["event"] == "Minion not sent" and r["reason"] == "no effect" for r in events())
