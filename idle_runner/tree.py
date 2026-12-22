@@ -137,10 +137,13 @@ class Tree:
         # bought: nothing unlocks them until another node is bought.
         self.locked: set[str] = set()
         self.seen: frozenset[str] = frozenset()
+        # Nodes that looked unbought but whose modal said bought, this visit (an Ultra Ascension unbuys them).
+        self.misread: set[str] = set()
 
     def buy(self) -> None:
         """Buy nodes in the order until one costs more SP than there is. Leaves the panel open: the runner sends the
         minions right after, and send_minions closes it (reopening it at once was lost on every start, 2026-10-28)."""
+        self.misread = set()
         if not self.open_tree():
             close_panel(self.game)
             return
@@ -185,7 +188,7 @@ class Tree:
         than there is (opened first: if it is locked after all, it is skipped)."""
         for name in self.order:
             state = states[name]
-            if state in ("bought", "locked") or name in self.locked:
+            if state in ("bought", "locked") or name in self.locked or name in self.misread:
                 continue
             if NODES[name].layout == "top" and state != "buyable":
                 # ponytail: under the header the opacity can't be told, so no SP is saved for a "top" node (Map
@@ -193,7 +196,13 @@ class Tree:
                 continue
             if state == "buyable":
                 return name
-            if (modal := self.peek(name)) != "locked":  # wait for the SP, in the wiki's order
+            modal = self.peek(name)
+            if modal == "bought":
+                # It looked unbought, but its modal only offers Close (live 2026-12-18: Every Day Counts, 5 times right
+                # after a purchase; each stopped the tree until the next ascension). Skipped for the rest of the visit.
+                self.misread.add(name)
+                event("Tree node already bought", node=name)
+            elif modal != "locked":  # wait for the SP, in the wiki's order
                 event("Tree stopped", node=name, reason="not enough SP" if modal in ("buy", "poor") else "no modal")
                 return None
         return None
