@@ -67,7 +67,7 @@ def shown_texts() -> set[str]:
         check_ranges(Path("config.toml"), replace(Settings(), jump_interval_ms=-1, circle_portals_count=0,
                      auto_buy_minutes=0, ascend_bonus_sample_minutes=-1, auto_ascend_percent=-1,
                      post_ascend_first_buy_seconds=-1, color_tolerance=-1, log_level="x", blackbox_fps=-1,
-                     blackbox_minutes=0, language="fr"))
+                     blackbox_minutes=0, recordings_max_mb=-1, language="fr"))
     except ValueError as exc:
         texts |= set(str(exc).split(": ", 1)[1].split("; "))
     return texts - {""}

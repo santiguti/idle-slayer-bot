@@ -61,5 +61,7 @@ craft_bidimensional_staff = false        # once per run, at the first Megahorde
 log_dir = "logs"                         # logs, screenshots and the black box go here
 log_level = "INFO"                       # DEBUG also traces every pixel search in the log file
 save_frames = true                       # PNG screenshots at minigames, timeouts and crashes
-blackbox_fps = 4                         # black box: record the game this many times a second (0 = off),
-blackbox_minutes = 60                    # keeping the last this many minutes in logs/blackbox (about 1 GB)
+blackbox_fps = 2                         # black box: record the game this many times a second (0 = off),
+blackbox_minutes = 10                    # keeping the last this many minutes in logs/blackbox (about 120 MB)
+recordings_max_mb = 500                  # screenshots, black box and automatic marks together: past this, the
+                                         # oldest are deleted (0 = no limit). Your own marks are never deleted

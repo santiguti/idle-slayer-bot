@@ -49,8 +49,10 @@ class Settings:
     log_dir: str = "logs"
     log_level: str = "INFO"
     save_frames: bool = True
-    blackbox_fps: float = 4
-    blackbox_minutes: float = 60
+    # Light on the disk for a player (Santi, 2026-12-22): about 120 MB of black box. It was 4 and 60, 1.4 GB.
+    blackbox_fps: float = 2
+    blackbox_minutes: float = 10
+    recordings_max_mb: int = 500
 
 
 # Which [section] each setting goes in, in the order of config.example.toml.
@@ -64,7 +66,8 @@ SECTIONS: dict[str, tuple[str, ...]] = {
     "minigames": ("skip_bonus_stage", "no_lockpicking", "no_reinforced_crystal_saver", "perfect_chest_hunt"),
     "minions": ("work_benefits", "improved_work_conditions", "greeks_blessing"),
     "crafting": ("craft_soul_bonus", "craft_rage_pill", "craft_dimensional_staff", "craft_bidimensional_staff"),
-    "debug": ("log_dir", "log_level", "save_frames", "blackbox_fps", "blackbox_minutes"),
+    "debug": ("log_dir", "log_level", "save_frames", "blackbox_fps", "blackbox_minutes",
+              "recordings_max_mb"),
 }
 
 
@@ -140,6 +143,8 @@ def check_ranges(path: Path, s: Settings) -> None:
         problems.append("blackbox_fps must be 0-30")
     if s.blackbox_minutes <= 0:
         problems.append("blackbox_minutes must be > 0")
+    if s.recordings_max_mb < 0:
+        problems.append("recordings_max_mb must be >= 0")
     unknown = [name for name in s.tree_order if name not in NODES]
     if unknown:
         problems.append("tree_order: unknown node(s): " + ", ".join(repr(name) for name in unknown))

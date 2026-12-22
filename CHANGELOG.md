@@ -5,6 +5,12 @@ needs something from you or drops something (a config that no longer loads, a pl
 adds something new (a feature, a setting, a minigame the bot plays differently), and a **patch** version (2.6.1) only
 fixes what was already there. From v2.6.0 on, every version below has a git tag with its name.
 
+## Unreleased
+
+### Changed
+- **The logs folder no longer grows to many GB.** Screenshots, the black box and the moments the bot marks by itself now take at most 500 MB together: past that, the oldest are deleted, also in the folder of an earlier version. What you save with **Mark problem** is never deleted. Change it in Settings, Advanced, **Space for recordings** (`recordings_max_mb`; 0 means no limit, as before).
+- **A lighter black box by default.** It keeps the last 10 minutes at 2 frames per second, about 120 MB. It was an hour at 4, about 1.4 GB. A `config.toml` that already has these settings keeps its values.
+
 ## v3.0.0 (2026-11-29)
 
 **Idle Runner is now Idle Slayer Bot.** Same bot, with a new name, a new icon and a rebuilt Ascension Tree routine.
