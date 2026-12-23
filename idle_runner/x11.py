@@ -5,6 +5,8 @@ Coordinates here are client-area coordinates of the game window (0, 0 = top-left
 """
 import threading
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 
 import numpy as np
 from Xlib import X, XK, display, error
@@ -17,15 +19,31 @@ from idle_runner.game import GameUnavailable, WindowGone
 class X11Backend:
     def __init__(self, window_name: str) -> None:
         # python-xlib connections must not be used from two threads at once (the jumper
-        # thread and the main loop both send input), so every request holds this lock.
+        # thread and the main loop both send input), so every request holds this lock (_requests).
         self._lock = threading.RLock()
+        self._connect()
+        self._name = window_name
+        self._window = self._find_window(window_name)
+
+    def _connect(self) -> None:
         self._display = display.Display()
         if self._display.query_extension("XTEST") is None:
             raise RuntimeError("the X server has no XTEST extension; input injection is impossible")
         self._root = self._display.screen().root
         self._active_atom = self._display.intern_atom("_NET_ACTIVE_WINDOW")
-        self._name = window_name
-        self._window = self._find_window(window_name)
+
+    @contextmanager
+    def _requests(self) -> Iterator[None]:
+        """Hold the lock for the requests inside. Ctrl+C in the middle of one leaves the connection believing that
+        someone is still sending, and the next request on it loops forever (live 2026-12-22: the bot never exited,
+        stuck releasing the keys). So an interrupted connection is replaced, not closed: closing it sends too."""
+        with self._lock:
+            try:
+                yield
+            except KeyboardInterrupt:
+                self._connect()
+                self._window = self._display.create_resource_object("window", self._window.id)
+                raise
 
     @property
     def window_id(self) -> int:
@@ -33,7 +51,7 @@ class X11Backend:
 
     def find_window(self) -> None:
         """Look the window up by name again (AutoIt finds "Idle Slayer" by title on every call)."""
-        with self._lock:
+        with self._requests():
             self._window = self._find_window(self._name)
 
     def _find_window(self, name: str) -> Window:
@@ -57,7 +75,7 @@ class X11Backend:
         return name.decode("latin-1") if isinstance(name, bytes) else (name or "")
 
     def size(self) -> tuple[int, int]:
-        with self._lock:
+        with self._requests():
             try:
                 geometry = self._window.get_geometry()
             except (error.BadWindow, error.BadDrawable) as exc:
@@ -66,7 +84,7 @@ class X11Backend:
 
     def origin(self) -> tuple[int, int]:
         """Top-left of the client area in root (screen) coordinates."""
-        with self._lock:
+        with self._requests():
             try:
                 reply = self._root.translate_coords(self._window, 0, 0)
             except (error.BadWindow, error.BadDrawable) as exc:
@@ -74,13 +92,13 @@ class X11Backend:
             return reply.x, reply.y
 
     def is_active(self) -> bool:
-        with self._lock:
+        with self._requests():
             prop = self._root.get_full_property(self._active_atom, X.AnyPropertyType)
             return bool(prop) and len(prop.value) > 0 and prop.value[0] == self._window.id
 
     def grab(self, x: int, y: int, w: int, h: int) -> np.ndarray:
         """RGB pixels (h, w, 3) of a client-area rectangle."""
-        with self._lock:
+        with self._requests():
             try:
                 image = self._window.get_image(x, y, w, h, X.ZPixmap, 0xFFFFFFFF)
             except (error.BadWindow, error.BadDrawable) as exc:
@@ -92,23 +110,23 @@ class X11Backend:
 
     def move(self, x: int, y: int) -> None:
         origin_x, origin_y = self.origin()
-        with self._lock:
+        with self._requests():
             xtest.fake_input(self._display, X.MotionNotify, x=origin_x + x, y=origin_y + y)
             self._display.sync()
 
     def pointer_over_game(self) -> bool:
         """The game is the top-level window under the pointer (XWayland: no frame window in between)."""
-        with self._lock:
+        with self._requests():
             child = self._root.query_pointer().child
             return bool(child) and child.id == self._window.id
 
     def button(self, button: int, down: bool) -> None:
-        with self._lock:
+        with self._requests():
             xtest.fake_input(self._display, X.ButtonPress if down else X.ButtonRelease, button)
             self._display.sync()
 
     def key(self, name: str, down: bool) -> None:
-        with self._lock:
+        with self._requests():
             keycode = self._display.keysym_to_keycode(XK.string_to_keysym(name))
             if not keycode:
                 raise ValueError(f"unknown key {name!r}")

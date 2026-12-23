@@ -5,11 +5,19 @@ needs something from you or drops something (a config that no longer loads, a pl
 adds something new (a feature, a setting, a minigame the bot plays differently), and a **patch** version (2.6.1) only
 fixes what was already there. From v2.6.0 on, every version below has a git tag with its name.
 
-## Unreleased
+## v3.1.1 (2026-12-22)
+
+**The bot no longer stops buying upgrades at a "Quest Reward" row.** Only fixes, nothing to set up.
+
+### What you need to do
+- Nothing.
 
 ### Fixed
 - **Shopping could stop at a "Quest Reward" row and buy no upgrades.** Those rows can't be bought, and the bot only knew the blue ones at the top of the Upgrades list. It now steps over them on any background, also when they sit between upgrades. Thanks to @lukezamboni for the idea.
+- **On Linux, the bot could hang when stopped.** If it was stopped in the middle of a request to the screen, it never finished exiting, and another bot couldn't start until that one was killed.
 - **On Linux, the game settings check could report settings as missing when they were there.** Their text is drawn slightly differently depending on how far the list has scrolled. The check now allows for that in English, as it already did on Windows.
+- **The Ascension Tree stopped at a node that was already bought.** The bot sometimes read a bought node as unbought, found only a Close button in its window and gave up until the next ascension. It now skips that node and goes on. Thanks to @lukezamboni.
+- **Free Minions missions were never sent.** Their button shows no cost, and the bot took that for a cost it couldn't read. It now sends one when the button shows only "Send on Mission". Not tested in the live game yet: if you have free missions, tell us how it goes. Thanks to @lukezamboni.
 
 ## v3.1.0 (2026-12-22)
 
