@@ -56,6 +56,26 @@ def test_unfocused_game_gets_no_input_and_pause_is_logged_once(game, fake, jumpe
     assert event_names().count("Paused: game not focused") == 1
 
 
+def test_blocked_input_pauses_until_it_reaches_the_game(game, fake, jumper, event_names) -> None:
+    # Live 2026-12-22, after a reboot: KDE dropped every click until its request was accepted, and the bot clicked
+    # the Silver Box 27 times in 5 s.
+    fake.paint(650, 36, 0xCA9700)
+    fake.input_blocked = True
+    runner = Runner(game, Settings(), jumper)
+    runner.tick()
+    runner.tick()
+    paused = [name for name in event_names() if name.startswith("Paused: the system blocks")]
+    assert fake.clicks() == [] and len(paused) == 1
+
+    fake.input_blocked = False
+    runner.tick()
+    assert fake.clicks() == [(644, 49)] and event_names().count("Resumed") == 1
+
+    fake.actions.clear()
+    runner.tick()
+    assert ("move", 640, 360) not in fake.actions and ("move", 600, 360) not in fake.actions  # looked at once
+
+
 def test_megahorde_with_soul_bonus_crafts_and_rages(game, fake, jumper, event_names) -> None:
     show(fake, "horde")
     fake.paint(627, 150, 0xA86D0A)  # soul bonus

@@ -131,7 +131,7 @@ Fíjate también en que el juego use X11/XWayland: `~/.config/unity3d/Pablo Leba
 <details>
 <summary>¿KDE pide permiso de "control remoto"?</summary>
 
-La primera vez que el bot pulsa una tecla, KDE Plasma en Wayland pregunta si lo permites. Acepta y vuelve a hacer clic en el juego.
+La primera vez que el bot pulsa una tecla después de cada reinicio, KDE Plasma en Wayland pregunta si lo permites. Acepta y vuelve a hacer clic en el juego.
 
 </details>
 

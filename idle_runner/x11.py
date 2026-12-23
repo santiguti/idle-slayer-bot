@@ -114,6 +114,13 @@ class X11Backend:
             xtest.fake_input(self._display, X.MotionNotify, x=origin_x + x, y=origin_y + y)
             self._display.sync()
 
+    def pointer_position(self) -> tuple[int, int]:
+        """The pointer in client coordinates."""
+        origin_x, origin_y = self.origin()
+        with self._requests():
+            reply = self._root.query_pointer()
+            return reply.root_x - origin_x, reply.root_y - origin_y
+
     def pointer_over_game(self) -> bool:
         """The game is the top-level window under the pointer (XWayland: no frame window in between)."""
         with self._requests():

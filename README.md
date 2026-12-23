@@ -129,7 +129,7 @@ Also make sure the game uses X11/XWayland: `~/.config/unity3d/Pablo Leban/Idle S
 <details>
 <summary>KDE asks for "remote control" permission?</summary>
 
-The first time the bot presses a key, KDE Plasma on Wayland asks whether to allow it. Accept, then click on the game again.
+The first time the bot presses a key after every reboot, KDE Plasma on Wayland asks whether to allow it. Accept, then click on the game again.
 
 </details>
 

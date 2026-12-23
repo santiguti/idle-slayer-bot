@@ -320,6 +320,8 @@ de bonus de MpS, o cada 30 minutos como máximo (Configuración, Ascensión)."""
     "Game unavailable: {reason}": "Juego no disponible: {reason}",
     # Why the bot paused or stopped a routine (event reasons)
     "game not focused": "el juego no está al frente",
+    "the system blocks the bot's mouse and keyboard: accept its remote control request":
+        "el sistema bloquea el mouse y el teclado del bot: acepta su pedido de control remoto",
     "the game window is not focused": "la ventana del juego no está al frente",
     "the game window is minimized": "la ventana del juego está minimizada",
     "another window is over the game under the pointer": "otra ventana tapa el juego bajo el puntero",

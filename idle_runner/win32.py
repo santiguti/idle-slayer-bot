@@ -219,6 +219,14 @@ class Win32Backend:
         with self._lock:
             self.user32.SetCursorPos(origin_x + x, origin_y + y)
 
+    def pointer_position(self) -> tuple[int, int]:
+        """The pointer in client coordinates."""
+        origin_x, origin_y = self.origin()
+        with self._lock:
+            point = POINT()
+            self.user32.GetCursorPos(ctypes.byref(point))
+            return point.x - origin_x, point.y - origin_y
+
     def pointer_over_game(self) -> bool:
         """The game is the top-level window under the cursor (GA_ROOT of the window at that point)."""
         with self._lock:

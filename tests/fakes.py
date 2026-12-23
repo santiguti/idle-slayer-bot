@@ -28,6 +28,7 @@ class FakeBackend:
         self.realtime = False  # also really sleep (for threaded tests)
         self.stop_at: float | None = None  # raise KeyboardInterrupt once t reaches this
         self.pointer = (0, 0)
+        self.input_blocked = False  # True: moves are dropped, like KDE before its request is accepted
         self.actions: list[tuple] = []
         self.on_action: Callable[[tuple], None] | None = None
 
@@ -57,8 +58,12 @@ class FakeBackend:
         self.t += self.cost_ms
         return self.frame[y:y + h, x:x + w]
 
+    def pointer_position(self) -> tuple[int, int]:
+        return self.pointer
+
     def move(self, x: int, y: int) -> None:
-        self.pointer = (x, y)
+        if not self.input_blocked:
+            self.pointer = (x, y)
         self._record(("move", x, y))
 
     def pointer_over_game(self) -> bool:

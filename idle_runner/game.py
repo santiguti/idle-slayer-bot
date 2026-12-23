@@ -40,6 +40,7 @@ class Backend(Protocol):
     def is_active(self) -> bool: ...
     def grab(self, x: int, y: int, w: int, h: int) -> np.ndarray: ...
     def move(self, x: int, y: int) -> None: ...
+    def pointer_position(self) -> Point: ...
     def pointer_over_game(self) -> bool: ...
     def button(self, button: int, down: bool) -> None: ...
     def key(self, name: str, down: bool) -> None: ...
@@ -215,6 +216,21 @@ class Game:
         if not self.backend.pointer_over_game():
             event("click_outside_window", covered=True)
             raise GameUnavailable("another window is over the game under the pointer")
+
+    def pointer_moves(self) -> bool:
+        """Whether simulated input reaches the session. Not in the original. KDE on Wayland drops all of it, keys
+        too, until the user accepts its remote control request (asked again after every reboot): on 2026-12-22 the
+        bot clicked into nothing for a minute and only logged closed panels."""
+        self._require_focus()
+        x = 640 if self.backend.pointer_position()[0] != 640 else 600  # somewhere the pointer isn't already
+        self.backend.move(x, 360)
+        deadline = self.now() + 1500  # a move takes ~6 ms to show, too late for a single look (live 2026-12-23)
+        while self.now() <= deadline:
+            px, py = self.backend.pointer_position()
+            if abs(px - x) <= 2 and abs(py - 360) <= 2:  # Windows can round a scaled screen's coordinates
+                return True
+            self.sleep(20)
+        return False
 
     def move(self, x: int, y: int) -> None:
         """MouseMove(x, y, 0)."""

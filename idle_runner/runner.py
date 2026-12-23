@@ -91,6 +91,7 @@ class Runner:
         self.dimensional_pending = settings.craft_dimensional_staff
         self.bidimensional_pending = settings.craft_bidimensional_staff
         self.paused_reason: str | None = None
+        self.input_unchecked = True
         self.unavailable_reason: str | None = None  # last GameUnavailable, until a tick completes
         self.coins_low_since: float | None = None  # when the counter last read under 6 (after an ascension)
         self.retry_buy_at: float | None = None  # set when a Random Box stopped a buy or the shop did not open
@@ -155,8 +156,11 @@ class Runner:
             reason = f"window is {size[0]}x{size[1]}, expected 1280x720"
         elif not g.is_active():
             reason = "game not focused"
+        elif self.input_unchecked and not g.pointer_moves():
+            reason = "the system blocks the bot's mouse and keyboard: accept its remote control request"
         else:
             reason = None
+        self.input_unchecked = reason is not None  # looked at again after every pause
         if reason:
             if reason != self.paused_reason:
                 event(f"Paused: {reason}")
