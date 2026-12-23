@@ -255,6 +255,23 @@ def test_circle_portals_rotate_destinations(game, fake, jumper, monkeypatch) -> 
     assert taken == [9, 1]
 
 
+def test_the_portal_waits_for_a_random_box(game, fake, jumper, monkeypatch) -> None:
+    # Live 2026-12-23 00:54: the portal routine stops the jumper for ~14 s, and an orange box went by meanwhile.
+    taken, box = [], [True]
+    monkeypatch.setattr(runner_module, "portal_ready", lambda g: True)
+    monkeypatch.setattr(runner_module, "take_portal", lambda g, count: taken.append(count))
+    monkeypatch.setattr(runner_module, "box_on_screen", lambda g: box[0])
+    runner = Runner(game, replace(Settings(), circle_portals=True, circle_portals_count=9), jumper)
+    fake.t += 6_000
+    runner.tick()
+    assert taken == []
+
+    box[0] = False
+    fake.t += 6_000
+    runner.tick()
+    assert taken == [9]
+
+
 def test_chest_hunt_is_dispatched(game, fake, jumper, monkeypatch) -> None:
     calls = []
     monkeypatch.setattr(runner_module, "chest_hunt", lambda g, *flags: calls.append(flags))

@@ -29,3 +29,4 @@ def test_take_portal_gives_up_when_the_destination_is_missing(game, fake, event_
 
     assert (600, 600) in fake.clicks()
     assert "Portal destination not found" in event_names()
+    assert "CirclePortals" not in event_names() and fake.t < 5000  # no 10 s wait for a portal that isn't there

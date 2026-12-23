@@ -23,6 +23,8 @@ def portal_ready(game: Game) -> bool:
 
 
 def take_portal(game: Game, count: int) -> None:
+    """Take the portal to destination `count`. The zone the player is in isn't on the list, so asking for it
+    finds nothing (live 2026-12-23: a restarted bot begins with its first destination again)."""
     color = PORTAL_COLORS[count]
     game.click(1180, 150)  # portal button
     game.sleep(300)
@@ -37,8 +39,8 @@ def take_portal(game: Game, count: int) -> None:
             if not game.pixel_is(875, 536, SCROLLBAR_GRAY):  # bottom of the list: give up
                 event("Portal destination not found", count=count)
                 game.save_frame("portal-not-found")
-                game.click(600, 600)
-                break
+                game.click(600, 600)  # Cancel
+                return  # the original waited 10 s here too, with no portal to walk into
             game.sleep(100)
             game.move(867, 300)
             game.wheel(up=False, notches=1)
@@ -52,4 +54,4 @@ def take_portal(game: Game, count: int) -> None:
             game.stuck("portals", count=count)
             break
     event("CirclePortals", count=count)
-    game.sleep(10_000)
+    game.sleep(10_000)  # the player walks into it

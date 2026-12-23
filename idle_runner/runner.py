@@ -226,7 +226,8 @@ class Runner:
                     self._routine("boss_victor", lambda: boss_fight_victor(g))
             if g.pixel_is(671, 213, 0xC2F4F9) and g.pixel_search(640, 240, 634, 640, 0xFFCC66):  # ascending heights
                 self._routine("ascending_heights", lambda: ascending_heights(g))
-            if s.circle_portals and portal_ready(g):
+            # The box check: live 2026-12-23 00:54, the player stood still while an orange Random Box went by.
+            if s.circle_portals and portal_ready(g) and self._clear_of_boxes("circle_portals"):
                 self._routine("circle_portals", lambda: take_portal(g, self.portal_count))
                 self.portal_count = self.portal_count % 9 + 1
             if self.buy_request.is_set():  # not in the original: even with auto_buy_upgrades off
