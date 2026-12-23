@@ -98,11 +98,14 @@ def close_shop(game: Game) -> bool:
 def close_panel(game: Game) -> None:
     """Click the ascension panel's X tab (as CollectMinion does) and wait up to 1 s for the panel to go. Not in
     the original: 38 ms after a close, auto_ascend still saw the closing panel's X tab, clicked the Ascension tab
-    into nothing and waited 2 s (2026-11-16 21:07:44). The panel is gone within ~100 ms."""
+    into nothing and waited 2 s (2026-11-16 21:07:44). Its X tab goes at once (~23 ms), but the ascension button
+    takes no click until the rest is gone: reopening it 0-80 ms later lost 17 clicks of 18, 120 ms or more later
+    none of 24 (live 2026-12-23)."""
     game.click(570, 694)
     deadline = game.now() + 1000
     while game.pixel_is(538, 681, PANEL_X_RED, quiet=True) and game.now() <= deadline:
         game.sleep(10)
+    game.sleep(200)
 
 
 def open_ascension_tab(game: Game) -> bool:

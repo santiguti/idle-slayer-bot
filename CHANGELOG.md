@@ -5,6 +5,17 @@ needs something from you or drops something (a config that no longer loads, a pl
 adds something new (a feature, a setting, a minigame the bot plays differently), and a **patch** version (2.6.1) only
 fixes what was already there. From v2.6.0 on, every version below has a git tag with its name.
 
+## Unreleased
+
+### Fixed
+- **After restarting the PC, the bot could click into nothing without saying so.** KDE on Wayland drops everything the bot does until you accept its remote control request, and asks again after every reboot. The bot now notices, pauses and tells you to accept it.
+- **The bot often lost its first click after closing the ascension panel.** The game takes no click there for about a tenth of a second, so reopening the panel at once, for example to send minions, cost about 2 extra seconds. It now waits.
+- **Claiming a quest took several seconds longer than needed.** After the last reward the bot still scrolled through the rest of the list. It now stops there, except once a day, when it looks for the "+2" daily quests button.
+- **Changing zones by portal could cost a Random Box.** The bot stands still for about 14 seconds to take a portal, and did so even with a box on screen. It now gets the box first. It also no longer waits 10 seconds when the destination isn't on the list, as happens with the zone you are already in.
+
+### Changed
+- **Buying equipment takes less than half the time.** The bot clicked every item five times, when one click with "Max" already buys all it can. It shows most right after an ascension, when the shop stayed open for more than a minute.
+
 ## v3.1.1 (2026-12-22)
 
 **The bot no longer stops buying upgrades at a "Quest Reward" row.** Only fixes, nothing to set up.

@@ -76,7 +76,7 @@ def test_close_panel_waits_until_the_panel_is_gone(game, fake) -> None:
     close_panel(game)
 
     assert fake.clicks() == [(570, 694)]
-    assert closed_at[0] <= fake.t < closed_at[0] + 50
+    assert closed_at[0] + 120 <= fake.t < closed_at[0] + 300  # its button takes no click for ~120 ms (2026-12-23)
     open_ascension_tab(game)
     assert fake.clicks()[1] == (95, 90)  # the ascension button: the panel is closed
 

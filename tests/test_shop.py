@@ -164,6 +164,36 @@ def test_claim_quests_clicks_green_claim_buttons(game, fake, event_names) -> Non
     assert fake.clicks()[-1] == (1244, 712)
 
 
+@pytest.mark.parametrize("still_glowing", [True, False])
+def test_claiming_stops_with_the_last_reward(game, fake, monkeypatch, still_glowing: bool) -> None:
+    # Live 2026-12-22: after the last claim the bot wheeled through the rest of the list for 4-7 s.
+    shop = Shop(game)
+    shop.dailies_day = shop_module.daily_quests_day()  # the "+2" was already looked for today
+    fake.paint(807, 145, 0xFFFFFF)
+    show_tab(fake, "quests")
+    fake.paint(1000, 690, 0xED8C18)
+    fake.paint(1160, 300, 0x11A622)
+    after_claim: list[tuple] = []
+    claimed_at: list[float] = []
+
+    def act(action: tuple) -> None:
+        if after_claim or action == client_click(1160, 300):
+            after_claim.append(action)
+        if action == client_click(1160, 300):
+            fake.paint(1160, 300, 0)
+            claimed_at.append(fake.t)
+
+    def sleep(ms: float) -> None:
+        fake.t += ms
+        if claimed_at and not still_glowing and fake.t >= claimed_at[0] + 150:  # the tab goes after the button
+            fake.paint(1000, 690, 0xE03C28)
+    fake.on_action = act
+    monkeypatch.setattr(fake, "sleep_ms", sleep)
+    assert shop.claim_quests() is True
+
+    assert (("button", 5, True) in after_claim) is still_glowing  # more to claim further down: go on
+
+
 def ascend_dialog_on_click(fake, color: int) -> None:
     """Clicking Ascend (260, 600) opens a dialog, as measured on 2026-10-23: "Are you sure?" with Yes
     (00A400) under (598, 581), or "You can't Ascend" with its Close (AF0000) there. Both show the magenta

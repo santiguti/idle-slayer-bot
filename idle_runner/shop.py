@@ -347,7 +347,9 @@ class Shop:
                 g.sleep(10)
             else:
                 g.click(850, 690)  # armor tab (as in the original)
-                g.click(*found, clicks=5)
+                # The original clicked 5 times, but one "Max" click buys all it can (a lost one is found green again):
+                # the other 4 took 80 ms an item, ~14 s of the 73 s buy after an ascension (live 2026-12-23).
+                g.click(*found)
                 self.equipment_buys += 1
             if g.now() > deadline:
                 g.stuck("buy_equipment")
@@ -437,6 +439,12 @@ class Shop:
                 settle = g.now() + 1000
                 while g.pixel_search(*found, *found, 0x11A622, variation=10) and g.now() < settle:
                     g.sleep(10)
+                # Not in the original: the tab stops glowing with the last claim, also while it is open (18 frames,
+                # 2026-12-22/23), and the rest of the list took 4-7 s to scroll through. It stops a moment
+                # after the button goes (~100 ms after the click, live 2026-12-23): wait for that first.
+                g.sleep(300)
+                if self.dailies_day == daily_quests_day() and not self.quests_claimable():
+                    break
             if g.now() > deadline:
                 g.stuck("claim_quests")
                 break
