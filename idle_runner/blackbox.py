@@ -28,7 +28,7 @@ ANOMALIES = frozenset({
     "stuck", "Sync timeout", "tick_crash", "repeater_error", "Bot stopped after repeated errors",
     "Game window lost", "click_outside_window", "Shop click retried", "Shop tab not shown",
     "AutoUpgrade shop not open", "Claim quests: shop not open", "Upgrade click had no effect",
-    "Shopping stopped for a Random Box", "Ascend skipped", "Coins reading timed out",
+    "Quest section not unfolded", "Shopping stopped for a Random Box", "Ascend skipped", "Coins reading timed out",
     "Chesthunt saver not found", "Life saver skipped: saver not found", "Portal destination not found",
     "Ascending Heights timed out after 4 minutes", "Ascend bonus not shown", "Ascend bonus unreadable",
     "Tree not shown", "Tree node not bought", "Tree jewel offer closed", "Extra daily quests click had no effect",

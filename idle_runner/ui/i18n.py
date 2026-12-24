@@ -356,6 +356,7 @@ de bonus de MpS, o cada 30 minutos como máximo (Configuración, Ascensión)."""
     "Shop tab not shown": "No se mostró la pestaña de la tienda",
     "AutoUpgrade shop not open": "La tienda no se abrió para comprar",
     "Claim quests: shop not open": "Reclamar misiones: la tienda no se abrió",
+    "Quest section not unfolded": "Una sección de misiones no se desplegó",
     "Upgrade click had no effect": "El clic en una mejora no tuvo efecto",
     "Shopping stopped for a Random Box": "Compras pausadas por una Caja Aleatoria",
     "Ascend skipped": "No ascendió",
