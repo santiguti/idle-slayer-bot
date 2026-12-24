@@ -233,7 +233,7 @@ Coordinates in the code are in the original AutoIt script's frame (window includ
   - by **Mark problem** in the window, or `.venv/bin/python -m idle_runner mark "what you saw"`: the last 5 minutes. Mark as soon as you notice something.
 
   The frames are hard links, so a mark costs no extra space until the black box prunes its copy.
-- `recordings_max_mb` (default 500, 0 = no limit) caps `frames/`, `blackbox/` and the automatic marks together: past it, the oldest are deleted. Marks you make yourself are never deleted; remove them by hand. To debug with the longer history of before, use `blackbox_fps = 4`, `blackbox_minutes = 60` and `recordings_max_mb = 0`.
+- `recordings_max_mb` (default 500, 0 = no limit) caps `frames/`, `blackbox/` and the automatic marks together: past it, black box frames older than 10 minutes are deleted first, then the oldest of everything. Marks you make yourself are never deleted; remove them by hand. To debug with the longer history of before, use `blackbox_fps = 4`, `blackbox_minutes = 60` and `recordings_max_mb = 0`.
 - `.venv/bin/python -m idle_runner blackbox`: only the black box, e.g. while you play by hand.
 - Every click, wheel notch and key hold the bot sends is in `idle_runner.log` (not on the console). The jumper's taps are only there at `log_level = "DEBUG"`.
 

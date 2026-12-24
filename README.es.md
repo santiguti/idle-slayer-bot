@@ -235,7 +235,7 @@ Las coordenadas del código están en el marco del script original de AutoIt (la
   - y también **Marcar problema** en la ventana, o `.venv/bin/python -m idle_runner mark "lo que viste"`: los últimos 5 minutos. Marca en cuanto notes algo.
 
   Los cuadros son enlaces duros, así que una marca no ocupa espacio extra hasta que la caja negra borra su copia.
-- `recordings_max_mb` (500 por defecto, 0 = sin límite) limita `frames/`, `blackbox/` y las marcas automáticas en conjunto: al pasarlo se borra lo más viejo. Las marcas que haces tú no se borran nunca; bórralas a mano. Para depurar con el historial largo de antes, usa `blackbox_fps = 4`, `blackbox_minutes = 60` y `recordings_max_mb = 0`.
+- `recordings_max_mb` (500 por defecto, 0 = sin límite) limita `frames/`, `blackbox/` y las marcas automáticas en conjunto: al pasarlo se borran primero los cuadros de la caja negra de más de 10 minutos y después lo más viejo de todo. Las marcas que haces tú no se borran nunca; bórralas a mano. Para depurar con el historial largo de antes, usa `blackbox_fps = 4`, `blackbox_minutes = 60` y `recordings_max_mb = 0`.
 - `.venv/bin/python -m idle_runner blackbox`: solo la caja negra, por ejemplo mientras juegas tú.
 - Cada clic, paso de rueda y tecla mantenida que envía el bot está en `idle_runner.log` (no en la consola). Los toques del saltador solo aparecen con `log_level = "DEBUG"`.
 

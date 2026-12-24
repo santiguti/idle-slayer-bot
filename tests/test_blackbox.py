@@ -110,6 +110,28 @@ def test_the_disk_limit_survives_a_file_it_cannot_delete(tmp_path, monkeypatch) 
     assert held.exists() and recent.exists() and not old.exists()
 
 
+def test_the_disk_limit_takes_old_black_box_frames_before_marks(tmp_path) -> None:
+    # Simulated 2026-12-24 with a config from before v3.1.0 (60 min at 4 fps, 920 MB): the black box alone passed
+    # the limit, and every automatic mark was deleted for being older than its frames.
+    marked = recording(tmp_path / "marks/20261224-010000-stuck/a.png", age=9000)
+    old = recording(tmp_path / "blackbox/b.png", age=1800)
+    recent = recording(tmp_path / "blackbox/c.png", age=60)
+
+    limit_disk(tmp_path, max_mb=1)
+
+    assert marked.exists() and recent.exists() and not old.exists()
+
+
+def test_the_disk_limit_keeps_the_last_minutes_of_the_black_box(tmp_path) -> None:
+    # Marks alone can fill the limit: without its last minutes the black box would have nothing for the next mark.
+    oldest, newer = (recording(tmp_path / f"marks/20261224-0{n}0000-stuck/a.png", age=9000 - n) for n in (1, 2))
+    recent = recording(tmp_path / "blackbox/c.png", age=60)
+
+    limit_disk(tmp_path, max_mb=1)
+
+    assert recent.exists() and newer.exists() and not oldest.exists()
+
+
 def test_the_disk_limit_counts_a_marked_frame_once(tmp_path) -> None:
     frame = recording(tmp_path / "blackbox/a.png", age=10, size=900_000)
     marked = tmp_path / "marks/20261222-110000-stuck/a.png"

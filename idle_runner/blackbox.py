@@ -22,6 +22,7 @@ PRUNE_EVERY_MS = 60_000
 WINDOW_RETRY_MS = 2000
 KEEP_BEFORE_S = 60  # an anomaly keeps the frames from a minute before it...
 KEEP_AFTER_S = 30   # ...to 30 s after (e.g. whether the jumper got a box after shopping stopped for it)
+KEEP_RECENT_S = 600  # past the disk limit, older black box frames go before anything else
 # Events that mean something went wrong or needs a look.
 ANOMALIES = frozenset({
     "stuck", "Sync timeout", "tick_crash", "repeater_error", "Bot stopped after repeated errors",
@@ -118,8 +119,9 @@ class BlackBox:
 
 
 def limit_disk(log_dir: Path, max_mb: int) -> None:
-    """Delete the oldest screenshots, black box frames and automatic marks until they take `max_mb` (0 = no limit).
-    The user's own marks (<time>, with no "-<why>") are never deleted."""
+    """Delete recordings until they take `max_mb` (0 = no limit): first the black box frames older than KEEP_RECENT_S
+    that no automatic mark holds, then the oldest of everything (a long black box passes the limit alone and would
+    push every mark out). The user's own marks (<time>, with no "-<why>") are never deleted."""
     if not max_mb:
         return
     links: dict[int, list[Path]] = {}  # by inode: a marked frame is one file on disk with several names
@@ -132,8 +134,15 @@ def limit_disk(log_dir: Path, max_mb: int) -> None:
                 continue
             links.setdefault(stat.st_ino, []).append(path)
             stats[stat.st_ino] = stat
+    recent = time.time() - KEEP_RECENT_S
+
+    def worth(inode: int) -> tuple[bool, float]:
+        """Sorts what to keep the longest last."""
+        only_black_box = all(path.parent.name == "blackbox" for path in links[inode])
+        return not only_black_box or stats[inode].st_mtime >= recent, stats[inode].st_mtime
+
     total = 0
-    for inode in sorted(stats, key=lambda i: stats[i].st_mtime, reverse=True):
+    for inode in sorted(stats, key=worth, reverse=True):
         total += stats[inode].st_size
         if total <= max_mb * 1_000_000:
             continue
