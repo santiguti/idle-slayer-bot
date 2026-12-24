@@ -320,6 +320,18 @@ def test_a_node_the_modal_says_there_is_not_enough_sp_for_is_waited_for(game, fa
     assert tree.locked == set()
 
 
+def test_a_bought_node_read_as_available_is_skipped_not_waited_for(game, fake, events) -> None:
+    # Live 2026-12-18: Every Day Counts read as unbought right after a purchase, its modal said Close, and the tree
+    # stopped with "no modal" until the next ascension, 5 times in an afternoon.
+    tree_ui = FakeTree(fake, bought={name(0)}, poor={name(2)}, looks={name(0): "available"})
+    Tree(game, RECOMMENDED_ORDER).buy()
+
+    assert tree_ui.bought == {name(0), name(1)}
+    assert [r["node"] for r in events() if r["event"] == "Tree node already bought"] == [name(0)]
+    assert [(r["node"], r["reason"]) for r in events() if r["event"] == "Tree stopped"] == [
+        (name(2), "not enough SP")]
+
+
 def test_a_node_that_only_looked_available_is_skipped_until_the_tree_changes(game, fake, events) -> None:
     tree_ui = FakeTree(fake, locked={name(0)}, poor={name(1)}, looks={name(0): "available"})
     tree = Tree(game, RECOMMENDED_ORDER)

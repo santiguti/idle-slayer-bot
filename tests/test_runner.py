@@ -270,6 +270,17 @@ def test_bonus_stage_is_dispatched_on_the_slow_tick(game, fake, jumper, monkeypa
     assert calls == [True]
 
 
+def test_bonus_stage_with_the_sphere_icon_is_dispatched(game, fake, jumper, monkeypatch) -> None:
+    calls = []
+    monkeypatch.setattr(runner_module, "bonus_stage", lambda g, skip: calls.append(skip))
+    fake.frame[:] = read_png(Path(__file__).parent / "fixtures" / "bonus_stage" / "start-bs1-sphere.png")
+    runner = Runner(game, Settings(), jumper)
+    fake.t += 6_000
+    runner.tick()
+
+    assert calls == [False]
+
+
 def test_boss_fight_picks_knight_or_victor(game, fake, jumper, monkeypatch) -> None:
     fought = []
     monkeypatch.setattr(runner_module, "boss_fight_victor", lambda g: fought.append("victor"))

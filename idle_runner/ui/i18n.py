@@ -163,6 +163,7 @@ de bonus de MpS, o cada 30 minutos como máximo (Configuración, Ascensión)."""
     "log_level must be DEBUG, INFO or WARNING": "log_level tiene que ser DEBUG, INFO o WARNING",
     "blackbox_fps must be 0-30": "blackbox_fps tiene que estar entre 0 y 30",
     "blackbox_minutes must be > 0": "blackbox_minutes tiene que ser mayor que 0",
+    "recordings_max_mb must be >= 0": "recordings_max_mb no puede ser negativo",
     "language must be auto, en or es": "language tiene que ser auto, en o es",
     # --- fields.py: cards, labels, help, warnings, units ---
     "Window": "Ventana",
@@ -251,7 +252,13 @@ de bonus de MpS, o cada 30 minutos como máximo (Configuración, Ascensión)."""
     "Keeps the last minutes of play to look at problems later. 0 turns it off.":
         "Guarda los últimos minutos de juego para revisar problemas después. Con 0 se desactiva.",
     "Black box keeps": "La caja negra guarda",
-    "About 1.4 GB per hour at 4 frames per second.": "Unos 1,4 GB por hora a 4 cuadros por segundo.",
+    "About 120 MB for 10 minutes at 2 frames per second.": "Unos 120 MB por 10 minutos a 2 cuadros por segundo.",
+    "Space for recordings": "Espacio para las grabaciones",
+    "Screenshots, the black box and the moments the bot marks by itself: the oldest are deleted past this. What you "
+    "save with Mark problem is never deleted. 0 means no limit.":
+        "Capturas, caja negra y los momentos que el bot marca solo: al pasar este límite se borra lo más viejo. Lo que "
+        "guardas con Marcar problema no se borra nunca. Con 0 no hay límite.",
+    "MB": "MB",
     # --- tree_page.py ---
     "Search": "Buscar",
     "Reset to recommended": "Volver al orden recomendado",
@@ -325,6 +332,7 @@ de bonus de MpS, o cada 30 minutos como máximo (Configuración, Ascensión)."""
     "shop not open": "la tienda no se abrió",
     "no Settings button": "no apareció el botón Ajustes",
     "dialog not shown": "no apareció el diálogo",
+    "dialog closed": "el diálogo se cerró",
     "ascend button not found": "no se encontró el botón Ascender",
     "no dialog after the Ascend click": "no apareció el diálogo después de pulsar Ascender",
     "nothing to claim": "nada que reclamar",

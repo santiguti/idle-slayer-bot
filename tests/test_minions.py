@@ -45,6 +45,54 @@ def test_finds_whole_send_buttons_and_reads_their_cost(game, fake) -> None:
     assert [read_mission_cost(game, top) for top in send_buttons(game)] == [10, 150]
 
 
+def test_a_send_button_without_a_cost_is_a_free_mission(game, fake) -> None:
+    # A later game version (live 2026-12-18): "Send on Mission" with no "(-N SP)", a "Send 'em all" button over the
+    # list. The buttons were found but their cost "not readable", 29 times in an afternoon: nothing was ever sent.
+    show_panel(fake, "free-773835")
+
+    assert send_buttons(game) == [335, 485]
+    assert [read_mission_cost(game, top) for top in send_buttons(game)] == [0, 0]
+
+
+def test_a_cost_whose_digits_do_not_read_is_not_free(game, fake) -> None:
+    # The "-" shows, the digits after it ("10", AutoIt x 502-523) are smudged: unreadable, never a free mission.
+    show_panel(fake, "send-526")
+    fake.paint(502, WHITE_KNIGHT + 83, 0xFFFFFF, w=22, h=6)
+
+    assert read_mission_cost(game, WHITE_KNIGHT) is None
+
+
+def hide_text(fake, top: int, first: int, last: int, color: tuple[int, int, int]) -> None:
+    """Repaint the white text in rows first..last of the send button at AutoIt y `top`."""
+    box = fake.frame[top - OFFSET[1] + first:top - OFFSET[1] + last + 1, 415:592]
+    box[(box == 255).all(axis=2)] = color
+
+
+@pytest.mark.parametrize(("name", "top", "first", "last", "color"), [
+    ("send-526", WHITE_KNIGHT, 76, 100, minions.SEND),  # "Send on Mission" shows, its "(-10 SP)" doesn't
+    ("send-526", WHITE_KNIGHT, 0, 120, (254, 254, 254)),  # no text in pure white, as while it fades in
+    ("send-526", WHITE_KNIGHT, 86, 88, minions.SEND),  # the "-" is gone, the digits still show
+    ("es-send-149022", 151, 60, 90, minions.SEND),  # "Dar Misión" shows, its "(-1,000 SP)" doesn't
+])
+def test_a_paid_mission_whose_cost_is_not_seen_is_not_free(game, fake, name, top, first, last, color) -> None:
+    # Taken for free it would be clicked without enough SP, and the game may offer to pay with jewels.
+    show_panel(fake, name)
+    hide_text(fake, top, first, last, color)
+
+    assert read_mission_cost(game, top) is None
+
+
+def test_a_free_mission_in_spanish(game, fake) -> None:
+    # Not recorded yet: the words of the paid button alone, centred as the English free one's are.
+    show_panel(fake, "es-send-149022")
+    top = 151 - OFFSET[1]
+    words = fake.frame[top + 37:top + 60, 415:592].copy()
+    fake.frame[top + 30:top + 95, 415:592] = minions.SEND
+    fake.frame[top + 49:top + 72, 415:592] = words
+
+    assert read_mission_cost(game, 151) == 0
+
+
 def test_minions_on_a_mission_have_no_send_button(game, fake) -> None:
     show_panel(fake, "away-1676")
 
@@ -90,6 +138,62 @@ def test_sends_every_minion_the_sp_covers(game, fake, monkeypatch, event_names) 
     assert fake.clicks()[-1] == (570, 694)  # closed the panel
 
 
+def play_free_tab(fake, monkeypatch, takes_effect: bool = True) -> list[int]:
+    """Like play_minions_tab on the later game version: free-773835's Skeleton and White Knight, free to send, and the
+    header's SP stays as it is. Returns the tops of the buttons sent."""
+    sent: list[int] = []
+
+    def act(action: tuple) -> None:
+        if action[0] != "click":
+            return
+        click = (action[1] + OFFSET[0], action[2] + OFFSET[1])
+        if click == (95, 90):
+            fake.paint(538, 681, 0xAD1111)
+            fake.paint(260, 480, 0x58188D)
+        elif click == (332, 680):
+            show_panel(fake, "free-773835")
+        for top in (335, 485):
+            if in_button(click, top) and takes_effect:
+                fake.paint(410, top, 0x975DCA, w=29, h=123)
+                sent.append(top)
+
+    fake.on_action = act
+    monkeypatch.setattr(minions, "read_available_sp", lambda game: 773_835)
+    return sent
+
+
+def test_sends_free_missions_and_sees_each_one_go(game, fake, monkeypatch, event_names) -> None:
+    sent = play_free_tab(fake, monkeypatch)
+
+    assert send_minions(game) == Visit([0, 0], bonus=False)
+    assert sent == [335, 485]
+    assert event_names().count("Minion sent") == 2 and "Minion not sent" not in event_names()
+
+
+def test_a_free_mission_whose_click_does_nothing_is_not_counted(game, fake, monkeypatch, events) -> None:
+    # With nothing to take off the SP, "the SP dropped by the cost" holds at once: the button has to turn.
+    play_free_tab(fake, monkeypatch, takes_effect=False)
+
+    assert send_minions(game) == Visit([], bonus=False)
+    assert any(r["event"] == "Minion not sent" and r["reason"] == "no effect" for r in events())
+
+
+def test_a_dialog_over_the_list_is_not_a_mission_sent(game, fake, monkeypatch, events) -> None:
+    # A dialog (such as the jewel offer) hides the send buttons: fewer of them is no sign that a minion left.
+    play_free_tab(fake, monkeypatch, takes_effect=False)
+    act = fake.on_action
+
+    def dialog_opens(action: tuple) -> None:
+        act(action)
+        if action[0] == "click" and in_button((action[1] + OFFSET[0], action[2] + OFFSET[1]), 335):
+            fake.frame[200:560, 300:980] = 40
+
+    fake.on_action = dialog_opens
+
+    assert send_minions(game) == Visit([], bonus=False)
+    assert any(r["event"] == "Minion not sent" and r["reason"] == "no effect" for r in events())
+
+
 def test_never_clicks_a_mission_the_sp_does_not_cover(game, fake, monkeypatch, events) -> None:
     # Without enough SP the game may offer to pay the rest with jewels, as the tree did on 2026-10-26.
     sent = play_minions_tab(fake, monkeypatch, available=100)
@@ -131,6 +235,15 @@ def test_nothing_is_clicked_without_the_minions_tab(game, fake, event_names) -> 
 
     assert fake.clicks() == [(95, 90), (93, 680), (570, 694)]
     assert "Minions not unlocked" in event_names() and "Minions tab not shown" not in event_names()
+
+
+@pytest.mark.parametrize("name", ["no-minions-tab", "send-526", "away-1676", "free-773835"])
+def test_an_empty_place_in_the_tab_bar_is_told_from_the_minions_tab(game, fake, name: str) -> None:
+    # Live 2026-12-18, the Minions node not bought: the empty place was 3F1B07, not 3E260A, so the tab was clicked
+    # twice on every visit (33 "Minions tab not shown" in a day).
+    show_panel(fake, name)
+
+    assert minions.no_minions_tab(game) == (name == "no-minions-tab")
 
 
 def test_a_tab_without_known_buttons_is_kept_for_a_look(game, fake, monkeypatch, events) -> None:

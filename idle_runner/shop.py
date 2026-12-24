@@ -24,11 +24,10 @@ BUY_ALL_POINT = (1240, 636)
 # The five-tab bar shows until quests are unlocked again after an Ultra Ascension. There, the Quests click
 # (1000, 690) opens the Jewels shop (outfits bought with jewels).
 X_TAB_RED = 0xA61010
-# Not in the original (measured 2026-10-22): event quests (new on 2026-10-21) put their rewards at the
-# top of the Upgrades list as blue "Quest Reward" rows that can't be bought.
-QUEST_REWARD_BLUE = 0x0B6BA1  # their background, at x = 1130
-# Their button at x = 1180: grey "Quest Reward" until the event quest's reward is claimed, then a normal
-# "Unlock" button (green 11A622 when affordable): the row stays blue but can be bought (2026-10-23).
+# Not in the original (measured 2026-10-22): quest rewards show in the Upgrades list as rows that can't be bought, an
+# event's on blue, the others on the usual grey (Adult Yeti, live 2026-12-22). Their button at x = 1180 is a grey
+# "Quest Reward" until the quest's reward is claimed, then a normal "Unlock" (green 11A622 when affordable): the row
+# can be bought (2026-10-23).
 QUEST_REWARD_GREY = 0x7A7A7A
 # The Quests tab's icon: E03C28 at rest (639 frames recorded 2026-10-22, green always 0x3C). While something
 # can be claimed it pulses towards ED8C18 (green up to 0xA5) about once a second, selected or not.
@@ -102,24 +101,38 @@ def folded_sections(game: Game) -> list[int]:
     return found
 
 
+def quest_reward_row(game: Game, top: int, bottom: int) -> bool:
+    """The Upgrades row in y top..bottom is an unclaimed "Quest Reward" (grey button): it can't be bought. Told by its
+    button alone: the background is blue only for an event's rewards."""
+    return game.pixel_search(1180, top, 1180, bottom, QUEST_REWARD_GREY) is not None
+
+
 def first_row_after_quest_rewards(game: Game) -> int:
-    """Scroll the Upgrades list past its "Quest Reward" rows (blue, grey button); return the y of the next row.
+    """Scroll the Upgrades list past the "Quest Reward" rows (grey button) at its top; return the y of the
+    next row.
 
     BuyUpgrade only ever buys the top row (y = 170), so those rows stopped it at once. Rows are 96 px
     apart and a notch scrolls 50 px, so this scrolls until the next row's separator is within one
-    notch of the list top, then returns the same y the original uses for the top row. Blue rows with a
-    buy button are claimed rewards and are bought like any other row.
+    notch of the list top, then returns the same y the original uses for the top row. Rows with a
+    buy button are claimed rewards and are bought like any other row. Quest Reward rows further down,
+    between upgrades (Christmas, 2026-12-18), are left to buy_upgrade, which steps over them: scrolling
+    past the lowest one in sight went on to the end of the list (24-29 notches), past every upgrade above it.
     """
     def lowest(color: int, x: int) -> Point | None:
         return game.pixel_search(x, 609, x, FIRST_SEPARATOR_Y, color)  # bottom-up
 
     def rewards_end() -> int | None:
-        """The separator under the lowest Quest Reward row (610 if it runs past the list), or None."""
-        grey = lowest(QUEST_REWARD_GREY, 1180)
-        if grey is None or not game.pixel_is(1130, grey[1], QUEST_REWARD_BLUE):
-            return None
-        below = game.pixel_search(1180, grey[1], 1180, 609, 0x000000)  # the button's text outline is 140C1C
-        return below[1] if below else 610
+        """The separator under the Quest Reward rows from the top of the list (610 if they run past the
+        list), or None if the top row isn't one."""
+        end, top = None, FIRST_SEPARATOR_Y
+        while top < 609:
+            # The next separator; the button's text outline is 140C1C, and a separator is 3 px tall.
+            below = game.pixel_search(1180, top + 3, 1180, 609, 0x000000)
+            bottom = below[1] if below else 610
+            if not quest_reward_row(game, top, bottom - 1):
+                break
+            end, top = bottom, bottom
+        return end
 
     end = rewards_end()
     notches = 0
@@ -314,6 +327,9 @@ class Shop:
                 y += 96
                 continue
             if not (g.pixel_is(1180, y + 10, 0x11A622) or g.pixel_is(1180, y + 10, 0x0C7418)):
+                if quest_reward_row(g, top, bottom):  # between upgrades: the rows under it can be bought
+                    y += 96
+                    continue
                 break
             bought = True
             self.upgrades_bought += 1

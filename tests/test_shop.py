@@ -4,7 +4,7 @@ import pytest
 
 from idle_runner.actions import open_ascension_tab
 from idle_runner import shop as shop_module
-from idle_runner.shop import QUEST_REWARD_BLUE, BoxOnScreen, Shop, first_row_after_quest_rewards, scroll_to_top
+from idle_runner.shop import BoxOnScreen, Shop, first_row_after_quest_rewards, scroll_to_top
 from tests.fakes import OFFSET, read_png
 
 
@@ -246,6 +246,9 @@ def test_claim_quests_saves_frames_of_what_it_saw(game, fake, events) -> None:
 
     labels = [r["label"] for r in events() if r["event"] == "frame"]
     assert labels == ["claim-quests-start", "claim-quests-end"]
+
+
+QUEST_REWARD_BLUE = 0x0B6BA1  # the background of an event's reward rows, at x = 1130 (2026-10-22)
 
 
 def paint_upgrades(fake, quest_rewards: int, offset: int, buyable: bool = True, reward_button: int = 0x7A7A7A) -> None:
@@ -687,6 +690,12 @@ def test_buy_upgrade_buys_a_claimed_quest_reward_row(game, fake, event_names) ->
 @pytest.mark.parametrize(("name", "expected"), [
     ("reward-unclaimed", 266),  # Chocolate Bar, grey "Quest Reward" (2026-10-22): start at the 2nd row
     ("reward-buyable", 170),    # Dracula's Tooth, green "Unlock 200 Sx" (2026-10-23): buy it
+    # Christmas (2026-12-18): four upgrades, then Michael's Christmas Song's grey "Quest Reward" (and more rewards
+    # further down, between upgrades). It scrolled past all of them to the end of the list, buying none above.
+    ("rewards-between-upgrades", 170),
+    # Live 2026-12-22: Adult Yeti's "Quest Reward" on the usual grey background, then Helper's Hat's on the event's
+    # blue. Only blue rows were known, so the bot stopped at the first and bought none of the three upgrades below.
+    ("plain-and-event-rewards", 362),
 ])
 def test_first_row_after_quest_rewards_on_recorded_frames(game, fake, name: str, expected: int) -> None:
     fake.frame[115:585, 800:1270] = read_png(Path(__file__).parent / "fixtures" / "quest_rewards" / f"{name}.png")
@@ -975,3 +984,54 @@ def test_a_glowing_quests_tab_without_a_claim_in_sight_is_left_for_later(game, f
     assert Shop(game).claim_quests() is False
     assert "Claim quests: no claim button found" in event_names()
     assert fake.clicks()[-1] == (1244, 712)
+
+
+def paint_list(fake, kinds: list[str]) -> None:
+    """Upgrades rows from the list's top as paint_upgrades paints them, in any order: "buy" (green button),
+    "red" (unaffordable), "reward" (an event's: blue, grey "Quest Reward") or "plain reward" (the same button on the
+    usual background). Only y 153-609 shows."""
+    fake.paint(800, 153, 0x454545, w=472, h=457)
+    for i, kind in enumerate(kinds):
+        top = 153 + 96 * i
+        if top > 609:
+            break
+        h = min(95, 609 - top)
+        fake.paint(800, top, 0x000000, w=472, h=3)
+        fake.paint(1100, top + 3, QUEST_REWARD_BLUE if kind == "reward" else 0x454545, w=50, h=h - 2)
+        # An icon of its own (told by its place from the end: it moves up with the row), as every upgrade has.
+        fake.paint(830, top + 10, 0x202020 * (len(kinds) - i), w=20, h=min(20, h))
+        button = {"buy": 0x11A622, "red": 0xA91111}.get(kind, shop_module.QUEST_REWARD_GREY)
+        fake.paint(1160, top + 3, button, w=40, h=h - 2)
+    if 153 + 96 * len(kinds) <= 609:
+        fake.paint(800, 153 + 96 * len(kinds), 0x000000, w=472, h=3)
+
+
+@pytest.mark.parametrize("reward", ["reward", "plain reward"])
+def test_buy_upgrade_steps_over_quest_reward_rows_between_upgrades(game, fake, event_names, reward: str) -> None:
+    # Christmas (2026-12-18): Quest Reward rows sit between upgrades. Every upgrade is bought, none skipped.
+    show_tab(fake, "upgrades")
+    rows = ["buy", reward, "buy", reward, "red"]
+
+    def buy(action: tuple) -> None:
+        for i, kind in enumerate(rows):
+            if action == client_click(1180, 170 + 96 * i) and kind == "buy":
+                del rows[i]  # bought: the rows under it move up
+                paint_list(fake, rows)
+                return
+    paint_list(fake, rows)
+    fake.on_action = buy
+    shop = Shop(game)
+    shop.loop_amount = 6
+    shop.buy_upgrade()
+
+    assert rows == [reward, reward, "red"]
+    assert fake.clicks().count((1180, 170)) == 1 and fake.clicks().count((1180, 266)) == 1
+    assert ("button", 5, True) not in fake.actions  # no scrolling: the top row can be bought
+    assert "Quest Reward rows skipped" not in event_names()
+
+
+def test_only_the_quest_reward_rows_at_the_top_are_scrolled_past(game, fake) -> None:
+    show_tab(fake, "upgrades")
+    paint_list(fake, ["reward", "buy", "reward", "buy"])  # the fake list can't scroll: it stays put
+
+    assert first_row_after_quest_rewards(game) == 266  # the row after the first reward, not after the second

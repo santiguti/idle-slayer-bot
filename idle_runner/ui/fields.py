@@ -104,8 +104,12 @@ FIELDS: dict[str, Field] = {
     "blackbox_fps": Field("Black box frames per second",
                           "Keeps the last minutes of play to look at problems later. 0 turns it off.",
                           "Advanced", "float", "", 0, 30),
-    "blackbox_minutes": Field("Black box keeps", "About 1.4 GB per hour at 4 frames per second.", "Advanced",
-                              "float", "minutes", 1, 600, 5),
+    "blackbox_minutes": Field("Black box keeps", "About 120 MB for 10 minutes at 2 frames per second.",
+                              "Advanced", "float", "minutes", 1, 600, 5),
+    "recordings_max_mb": Field(
+        "Space for recordings", "Screenshots, the black box and the moments the bot marks by itself: the oldest are "
+        "deleted past this. What you save with Mark problem is never deleted. 0 means no limit.", "Advanced", "int", "MB",
+        0, 100_000, 100),
 }
 
 

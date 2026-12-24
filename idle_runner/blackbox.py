@@ -4,7 +4,7 @@ looked at afterwards without reproducing it. Not in the original.
 It runs as its own process (`python -m idle_runner blackbox`, started by `run`), so grabbing and
 compressing frames (22-27 ms each, measured 2026-10-22) never delays the bot's key timings.
 Frames go to log_dir/blackbox/; frames worth keeping are hard-linked into log_dir/marks/<time>-<why>/:
-around every anomaly the bot logs, and when the user runs `mark`.
+around every anomaly the bot logs, and when the user runs `mark`. `limit_disk` caps what all of it takes.
 """
 import json
 import os
@@ -37,11 +37,12 @@ ANOMALIES = frozenset({
 
 
 class BlackBox:
-    def __init__(self, backend: Backend, log_dir: Path, minutes: float) -> None:
+    def __init__(self, backend: Backend, log_dir: Path, minutes: float, max_mb: int = 0) -> None:
         self.backend = backend
         self.log_dir = log_dir
         self.folder = log_dir / "blackbox"
         self.minutes = minutes
+        self.max_mb = max_mb
         self.folder.mkdir(parents=True, exist_ok=True)
         self._events: BinaryIO | None = None  # events.jsonl, opened at its end once it exists
         self._pending: list[tuple[float, float, str, str]] = []  # (keep at, since, folder name, note)
@@ -56,7 +57,7 @@ class BlackBox:
         return path
 
     def prune(self) -> None:
-        """Delete frames older than `minutes`."""
+        """Delete frames older than `minutes`, then the oldest recordings past `max_mb`."""
         cutoff = time.time() - self.minutes * 60
         for path in self.folder.glob("*.png"):
             try:
@@ -64,6 +65,7 @@ class BlackBox:
                     path.unlink()
             except FileNotFoundError:
                 continue  # another black box (e.g. a second bot) pruned it first
+        limit_disk(self.log_dir, self.max_mb)
 
     def watch_events(self, now: float) -> None:
         """Read the bot's new events; KEEP_AFTER_S after an anomaly, keep the frames around it."""
@@ -113,6 +115,36 @@ class BlackBox:
                 self.prune()
                 next_prune = start + PRUNE_EVERY_MS
             b.sleep_ms(1000 / fps - (b.now_ms() - start))
+
+
+def limit_disk(log_dir: Path, max_mb: int) -> None:
+    """Delete the oldest screenshots, black box frames and automatic marks until they take `max_mb` (0 = no limit).
+    The user's own marks (<time>, with no "-<why>") are never deleted."""
+    if not max_mb:
+        return
+    links: dict[int, list[Path]] = {}  # by inode: a marked frame is one file on disk with several names
+    stats: dict[int, os.stat_result] = {}
+    for pattern in ("frames/*.png", "blackbox/*.png", "marks/????????-??????-*/*.png"):
+        for path in log_dir.glob(pattern):
+            try:
+                stat = path.stat()
+            except FileNotFoundError:
+                continue
+            links.setdefault(stat.st_ino, []).append(path)
+            stats[stat.st_ino] = stat
+    total = 0
+    for inode in sorted(stats, key=lambda i: stats[i].st_mtime, reverse=True):
+        total += stats[inode].st_size
+        if total <= max_mb * 1_000_000:
+            continue
+        for path in links[inode]:
+            try:
+                path.unlink(missing_ok=True)
+                if path.parent.parent.name == "marks" and [p.name for p in path.parent.iterdir()] == ["note.txt"]:
+                    (path.parent / "note.txt").unlink()  # the mark's last frame is gone
+                    path.parent.rmdir()
+            except OSError:
+                continue  # open in a viewer on Windows: the next pass tries again
 
 
 def keep(log_dir: Path, name: str, since: float, note: str) -> tuple[Path, int]:

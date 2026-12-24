@@ -15,7 +15,7 @@ from idle_runner.game_settings import check_game_settings
 from idle_runner.log import event, log
 from idle_runner.minigames.chest_hunt import chest_hunt
 from idle_runner.minions import DAILY_BONUS_MS, mission_ms, send_minions
-from idle_runner.minigames.bonus_stage import bonus_stage
+from idle_runner.minigames.bonus_stage import bonus_stage, start_screen_showing
 from idle_runner.minigames.boss import boss_fight_knight, boss_fight_victor
 from idle_runner.minigames.ascending_heights import ascending_heights
 from idle_runner.portals import portal_ready, take_portal
@@ -212,7 +212,7 @@ class Runner:
                 else:  # the date is kept only while nothing is wrong or missing: until then, every start checks
                     ok = self._routine("check_game_settings", lambda: check_game_settings(g, self.shop))
                     update_state(self.state, settings_ok_date=today if ok else None)
-            if g.pixel_is(660, 254, 0xFFE737) and g.pixel_is(638, 236, 0xFFBB31):  # bonus stage
+            if start_screen_showing(g):  # bonus stage
                 self._routine("bonus_stage", lambda: bonus_stage(g, s.skip_bonus_stage))
             if (g.pixel_is(639, 224, 0xFF878A) and g.pixel_is(634, 224, 0xF263BD)
                     and g.pixel_is(644, 224, 0xFFF38F)):  # boss fight

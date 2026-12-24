@@ -5,6 +5,36 @@ needs something from you or drops something (a config that no longer loads, a pl
 adds something new (a feature, a setting, a minigame the bot plays differently), and a **patch** version (2.6.1) only
 fixes what was already there. From v2.6.0 on, every version below has a git tag with its name.
 
+## v3.1.1 (2026-12-22)
+
+**The bot no longer stops buying upgrades at a "Quest Reward" row.** Only fixes, nothing to set up.
+
+### What you need to do
+- Nothing.
+
+### Fixed
+- **Shopping could stop at a "Quest Reward" row and buy no upgrades.** Those rows can't be bought, and the bot only knew the blue ones at the top of the Upgrades list. It now steps over them on any background, also when they sit between upgrades. Thanks to @lukezamboni for the idea.
+- **On Linux, the bot could hang when stopped.** If it was stopped in the middle of a request to the screen, it never finished exiting, and another bot couldn't start until that one was killed.
+- **On Linux, the game settings check could report settings as missing when they were there.** Their text is drawn slightly differently depending on how far the list has scrolled. The check now allows for that in English, as it already did on Windows.
+- **The Ascension Tree stopped at a node that was already bought.** The bot sometimes read a bought node as unbought, found only a Close button in its window and gave up until the next ascension. It now skips that node and goes on. Thanks to @lukezamboni.
+- **Free Minions missions were never sent.** Their button shows no cost, and the bot took that for a cost it couldn't read. It now sends one when the button shows only "Send on Mission". Not tested in the live game yet: if you have free missions, tell us how it goes. Thanks to @lukezamboni.
+
+## v3.1.0 (2026-12-22)
+
+**The bot plays Bonus Stages again.** A game update had changed their start screen, and v3.0.0 no longer recognised it.
+
+### What you need to do
+- Nothing to keep playing. If your `logs` folder holds old screenshots or automatic marks you want, copy them somewhere else before the first start: from now on, recordings past 500 MB are deleted, oldest first (see below).
+
+### Fixed
+- **Bonus Stages were never started.** The game now shows a cyan sphere above "Swipe to Start" where a yellow icon used to be, so the bot didn't see the screen: it stayed up while the bot tried to shop and ascend behind it. The bot now knows both icons. Tested live with Bonus Stage 1; the start screens of Bonus Stages 2 and 3 haven't been seen yet on this version of the game. Thanks to @v4mh0 for the report and to @lukezamboni for the fix.
+- **The game settings check reported settings as missing when its window had closed.** If the settings window closed while the bot was reading it, for example because you clicked elsewhere, the bot read the menu behind it and said all five settings were missing. It now stops and checks again at the next start. Thanks to @lukezamboni.
+- **The bot clicked on an empty place where the Minions tab goes.** Before the Minions node is bought, the tab isn't there, and the empty place's colour isn't always the same: the bot clicked it twice on every visit and logged a problem. It now recognises the empty place by its range of colours. Thanks to @lukezamboni.
+
+### Changed
+- **The logs folder no longer grows to many GB.** Screenshots, the black box and the moments the bot marks by itself now take at most 500 MB together: past that, the oldest are deleted, also in the folder of an earlier version. What you save with **Mark problem** is never deleted. Change it in Settings, Advanced, **Space for recordings** (`recordings_max_mb`; 0 means no limit, as before).
+- **A lighter black box by default.** It keeps the last 10 minutes at 2 frames per second, about 120 MB. It was an hour at 4, about 1.4 GB. A `config.toml` that already has these settings keeps its values.
+
 ## v3.0.0 (2026-11-29)
 
 **Idle Runner is now Idle Slayer Bot.** Same bot, with a new name, a new icon and a rebuilt Ascension Tree routine.

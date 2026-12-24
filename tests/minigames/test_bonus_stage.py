@@ -6,7 +6,7 @@ import pytest
 import idle_runner.minigames.bonus_stage as bonus_stage_module
 from idle_runner.minigames.bonus_stage import (BS2_SECTIONS, BS2_SB_SECTIONS, REWARD_GONE_MS, SHOOT_MS, UNSTICK_MS,
                                                bonus_stage, bs2_section, bs3_section1, bs3_section2, bs3_section4, reward_shown, run_bs2, run_bs3,
-                                               stage_number)
+                                               stage_number, start_screen_showing)
 from idle_runner.minigames.common import slider_showing
 from tests.fakes import read_png
 
@@ -158,6 +158,24 @@ def test_slider_showing_on_recorded_frames(game, fake, name: str, showing: bool)
     fake.frame[:] = read_png(FIXTURES / f"{name}.png")
 
     assert slider_showing(game) is showing
+
+
+@pytest.mark.parametrize(("name", "showing"), [
+    ("start-bs1", True), ("start-bs2", True),  # the old yellow icon (2026-10)
+    ("start-bs1-sphere", True),  # the cyan Bonus Sphere since a game update (blackbox, 2026-12-18; issue #2)
+    ("playing-bs2", False),
+])
+def test_start_screen_showing_on_recorded_frames(game, fake, name: str, showing: bool) -> None:
+    fake.frame[:] = read_png(FIXTURES / f"{name}.png")
+
+    assert start_screen_showing(game) is showing
+
+
+def test_sphere_colours_without_the_slider_are_no_start_screen(game, fake) -> None:
+    fake.paint(660, 254, 0x0D2030)
+    fake.paint(638, 236, 0x25E2CD)
+
+    assert not start_screen_showing(game)
 
 
 def test_swipe_retried_while_the_slider_shows(game, fake, event_names) -> None:

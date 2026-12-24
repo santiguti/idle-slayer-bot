@@ -2,7 +2,7 @@ import os
 import time
 from pathlib import Path
 
-from idle_runner.blackbox import ANOMALIES, BlackBox, mark
+from idle_runner.blackbox import ANOMALIES, BlackBox, limit_disk, mark
 from idle_runner.log import event
 from tests.fakes import read_png
 
@@ -69,6 +69,56 @@ def test_anomalies_keep_the_minute_before_and_30_s_after(fake, logs) -> None:
     assert folder.name.endswith("-stuck")
     assert sorted(p.name for p in folder.glob("*.png")) == sorted([before.name, after.name])
     assert '"where": "buy_upgrade"' in (folder / "note.txt").read_text(encoding="utf-8")
+
+
+def recording(path: Path, age: int, size: int = 400_000) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"x" * size)
+    os.utime(path, (time.time() - age, time.time() - age))
+    return path
+
+
+def test_the_disk_limit_deletes_the_oldest_but_never_the_user_s_marks(tmp_path) -> None:
+    mine = recording(tmp_path / "marks/20261222-100000/a.png", age=900)
+    automatic = recording(tmp_path / "marks/20261222-110000-stuck/b.png", age=800)
+    (automatic.parent / "note.txt").write_text("stuck\n", encoding="utf-8")
+    old_frame = recording(tmp_path / "frames/c.png", age=700)
+    recent = [recording(tmp_path / "frames/d.png", age=20), recording(tmp_path / "blackbox/e.png", age=10)]
+    log_file = recording(tmp_path / "idle_runner.log", age=999)
+
+    limit_disk(tmp_path, max_mb=0)
+    assert automatic.exists() and old_frame.exists()  # 0: no limit
+    limit_disk(tmp_path, max_mb=1)
+
+    assert mine.exists() and log_file.exists() and all(p.exists() for p in recent)
+    assert not old_frame.exists() and not automatic.parent.exists()
+
+
+def test_the_disk_limit_survives_a_file_it_cannot_delete(tmp_path, monkeypatch) -> None:
+    held = recording(tmp_path / "frames/a.png", age=900, size=900_000)
+    old, recent = (recording(tmp_path / f"frames/{n}.png", age=a, size=900_000) for n, a in (("b", 950), ("c", 10)))
+    unlink = Path.unlink
+
+    def windows_unlink(path: Path, missing_ok: bool = False) -> None:
+        if path == held:
+            raise PermissionError("open in a viewer")
+        unlink(path, missing_ok=missing_ok)
+
+    monkeypatch.setattr(Path, "unlink", windows_unlink)
+    limit_disk(tmp_path, max_mb=1)
+
+    assert held.exists() and recent.exists() and not old.exists()
+
+
+def test_the_disk_limit_counts_a_marked_frame_once(tmp_path) -> None:
+    frame = recording(tmp_path / "blackbox/a.png", age=10, size=900_000)
+    marked = tmp_path / "marks/20261222-110000-stuck/a.png"
+    marked.parent.mkdir(parents=True)
+    os.link(frame, marked)  # as keep() does: two names, 0.9 MB
+
+    limit_disk(tmp_path, max_mb=1)
+
+    assert frame.exists() and marked.exists()
 
 
 def test_every_anomaly_is_an_event_the_bot_logs() -> None:

@@ -144,7 +144,7 @@ La primera vez que el bot pulsa una tecla, KDE Plasma en Wayland pregunta si lo 
 | 🛡️ **Ascensiones seguras** | Nunca hace clic en el botón **Ultra Ascender**: confirma en un lugar seguro, y solo cuando aparece el diálogo de confirmación. Nunca usa Ultra Ascender. |
 | ♻️ **Preparado para la Ultra Ascensión** | Maneja el juego después de una Ultra Ascensión: una tienda sin la pestaña Misiones, sin la pestaña de súbditos y con un solo botón Ascender. |
 | 🔧 **Nunca se traba** | Una pantalla que no aparece queda registrada con una captura y se saltea. Después de 5 errores seguidos se detiene de forma segura. |
-| 📼 **Caja negra** | Guarda la última hora de juego. Pulsa **Marcar problema** y ese momento queda guardado para siempre. |
+| 📼 **Caja negra** | Guarda los últimos 10 minutos de juego. Pulsa **Marcar problema** y ese momento queda guardado para siempre. |
 | 📐 **Control de la ventana** | Se pausa con un aviso mientras la ventana no mide 1280x720. |
 | 🧪 **Tests automáticos** | Más de 600 tests, muchos con capturas reales del juego. |
 
@@ -162,7 +162,7 @@ La primera vez que el bot pulsa una tecla, KDE Plasma en Wayland pregunta si lo 
 - **Después de ascender:** el bot lee el contador de monedas y compra en cuanto muestra 6 (el primer nivel de la espada), ya sea una ascensión del bot o tuya. Después las compras empiezan a los `post_ascend_first_buy_seconds` (15 s por defecto) y la espera se duplica hasta llegar a `auto_buy_minutes`.
 - **Ascender por %:** cada `ascend_bonus_sample_minutes` el bot abre la pestaña Ascensión y lee el "+X% bonus de MpS" del botón (SP que da la ascensión ÷ SP ganados hasta ahora). Con `auto_ascend_percent` puesto, asciende en la primera lectura que lo alcanza; `auto_ascend_minutes` queda como límite. Un bonus que no puede leer queda registrado con una captura, nunca se adivina.
 - **Árbol de Ascensión:** con `auto_buy_tree`, el bot aleja el zoom del árbol al máximo (ahí cada nodo tiene un lugar fijo) y lee el estado de cada nodo por su color: comprado, comprable con los SP que tienes, demasiado caro o bloqueado. Siguiendo `tree_order` (ver Configuración), saltea los comprados y los bloqueados sin tocarlos, compra el primero que le alcanza y vuelve a leer el árbol desde el principio del orden, y se detiene en el primer nodo que cuesta más SP de los que tienes, para ahorrar para él. Una Ultra Ascensión no necesita nada especial: el árbol muestra el reinicio. Corre al iniciar, después de cada ascensión del bot y después de una tuya.
-- **Súbditos:** al iniciar, después de cada corrida del árbol y cuando debería terminar una misión que empezó, el bot reclama a los súbditos que vuelven de sus misiones y envía a cada súbdito cuya misión cubren tus SP sin gastar. Sabe cuánto dura cada misión por su costo (la tabla de la wiki); marca en la página Configuración las Divinidades que aceleran las misiones (Beneficios de Trabajo, Condiciones de Trabajo Mejoradas, Greeks Blessing). Las misiones que no empezó las revisa cada hora. Primero lee el costo de la misión en el botón y tus SP en el encabezado, así el juego nunca llega a ofrecer gemas por la diferencia. Una vez por día, después de enviarlos, toma el Bonus Diario gratuito (3 horas menos en cada misión en curso) mientras algún súbdito está en misión.
+- **Súbditos:** al iniciar, después de cada corrida del árbol y cuando debería terminar una misión que empezó, el bot reclama a los súbditos que vuelven de sus misiones y envía a cada súbdito cuya misión cubren tus SP sin gastar. Sabe cuánto dura cada misión por su costo (la tabla de la wiki); marca en la página Configuración las Divinidades que aceleran las misiones (Beneficios de Trabajo, Condiciones de Trabajo Mejoradas, Greeks Blessing). Las misiones que no empezó las revisa cada hora. Primero lee el costo de la misión en el botón y tus SP en el encabezado, así el juego nunca llega a ofrecer gemas por la diferencia. En las versiones del juego donde las misiones son gratis (el botón no muestra ningún costo), los envía a todos y vuelve a mirar cada hora. Una vez por día, después de enviarlos, toma el Bonus Diario gratuito (3 horas menos en cada misión en curso) mientras algún súbdito está en misión.
 - **Etapa Bonus 1** (mientras el nodo "Etapa Bonus 2" del árbol no está comprado) se saltea: el bot deja que se acabe su primera sección y lo cierra.
 - **Etapa Bonus 3:** las secciones 1 y 4 se juegan mirando las plataformas (los saltos con tiempos fijos del original ya no coinciden con el juego); las secciones 2 y 3 mantienen los saltos del original.
 - Las fabricaciones de una sola vez (la Vara de la Dimensión Alternativa y la Bidimensional Staff) se hacen una vez por corrida. La rotación de portales vuelve a empezar desde `circle_portals_count`.
@@ -229,12 +229,13 @@ Las coordenadas del código están en el marco del script original de AutoIt (la
 - `logs/events.jsonl`: un objeto JSON por evento (`ts`, `event` y campos extra), para analizar. Las lecturas del bonus de ascensión son eventos `Ascend bonus` con un campo `percent`.
 - `logs/frames/`: capturas PNG al empezar y terminar los minijuegos, en los tiempos de espera de seguridad (`stuck-*`), en los errores (`crash-*`), en los bonus de ascensión ilegibles y en los nodos del árbol que no se compraron.
 - `.venv/bin/python -m idle_runner stats`: cantidad de eventos y duración de las rutinas.
-- `logs/blackbox/`: la caja negra. Mientras el bot juega, un proceso aparte guarda la ventana del juego `blackbox_fps` veces por segundo (4 por defecto, unos 100 KB por cuadro) y conserva los últimos `blackbox_minutes` (60 por defecto, unos 1,4 GB).
-- `logs/marks/<hora>-<motivo>/`: cuadros guardados para siempre, con un `note.txt`:
+- `logs/blackbox/`: la caja negra. Mientras el bot juega, un proceso aparte guarda la ventana del juego `blackbox_fps` veces por segundo (2 por defecto, unos 100 KB por cuadro) y conserva los últimos `blackbox_minutes` (10 por defecto, unos 120 MB).
+- `logs/marks/<hora>-<motivo>/`: cuadros que se conservan cuando la caja negra avanza, con un `note.txt`:
   - los guarda la propia caja negra alrededor de cada anomalía que registra el bot (desde un minuto antes hasta 30 s después; ver `ANOMALIES` en `idle_runner/blackbox.py`);
   - y también **Marcar problema** en la ventana, o `.venv/bin/python -m idle_runner mark "lo que viste"`: los últimos 5 minutos. Marca en cuanto notes algo.
 
-  Los cuadros son enlaces duros, así que una marca no ocupa espacio extra hasta que la caja negra borra su copia. Borra las marcas viejas a mano.
+  Los cuadros son enlaces duros, así que una marca no ocupa espacio extra hasta que la caja negra borra su copia.
+- `recordings_max_mb` (500 por defecto, 0 = sin límite) limita `frames/`, `blackbox/` y las marcas automáticas en conjunto: al pasarlo se borra lo más viejo. Las marcas que haces tú no se borran nunca; bórralas a mano. Para depurar con el historial largo de antes, usa `blackbox_fps = 4`, `blackbox_minutes = 60` y `recordings_max_mb = 0`.
 - `.venv/bin/python -m idle_runner blackbox`: solo la caja negra, por ejemplo mientras juegas tú.
 - Cada clic, paso de rueda y tecla mantenida que envía el bot está en `idle_runner.log` (no en la consola). Los toques del saltador solo aparecen con `log_level = "DEBUG"`.
 
@@ -243,6 +244,14 @@ Las coordenadas del código están en el marco del script original de AutoIt (la
 ## 💛 Apoyo
 
 Idle Slayer Bot es gratis y lo va a seguir siendo. Si te ahorra unos cuantos clics y quieres agradecerlo, puedes [invitarme un café en Ko-fi](https://ko-fi.com/santiguti). Los reportes de errores y las ideas en [Issues](../../issues) ayudan igual.
+
+## 🤝 Contribuciones
+
+Los reportes de errores y los arreglos son bienvenidos. Si encuentras un error, abre un [issue](../../issues) con la parte correspondiente de `logs/idle_runner.log`, o envía un pull request con un test que falle sin el arreglo. Si quieres proponer una función nueva, abre primero un issue para acordarla antes de escribir el código.
+
+Gracias a quienes han [aportado código](../../graphs/contributors):
+
+- [@lukezamboni](https://github.com/lukezamboni): los Bonus Stages se reconocen de nuevo tras una actualización del juego, y arreglos en la revisión de los ajustes del juego y en la pestaña de súbditos.
 
 ## 🙏 Créditos
 

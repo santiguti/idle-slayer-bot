@@ -92,12 +92,16 @@ def test_windows_tells_the_two_labels_ending_at_680_by_their_first_letter(game, 
     assert read_toggles(game) == {"Disable custom cursor": False, "Use scientific notation": True}
 
 
-def test_linux_reads_only_its_own_fingerprints(game, fake) -> None:
-    # The Windows counts are a Windows-only addition: Linux reads exactly what it read before.
+def test_linux_reads_labels_drawn_a_fraction_of_a_pixel_elsewhere(game, fake) -> None:
+    # Live 2026-12-22 on Linux: a check missed four settings that were in the list, and a second look measured the
+    # counts of these Windows frames: 723, 712 and 1359, where Linux only knew 722, 700 and 1360.
     fake.frame[:] = windows_page(WIN_AT24)
-    assert read_toggles(game) == {"Disable custom cursor": True}
+    assert read_toggles(game) == {"Use scientific notation": False, "Disable custom cursor": True}
+    fake.frame[:] = windows_page(WIN_AT24_SETTLED)
+    assert read_toggles(game) == {"Use scientific notation": False, "Disable custom cursor": True}
     fake.frame[:] = windows_page(WIN_AT30)
-    assert read_toggles(game) == {"Hide locked Quest rewards": True}
+    assert read_toggles(game) == {"Rounded bulk buy": True, "Hide locked Quest rewards": True,
+                                  "Confirm dialogue when activating the Portal": False}
 
 
 def test_a_list_elsewhere_reads_nothing(game, fake) -> None:
@@ -275,6 +279,30 @@ def test_a_list_it_cannot_read_reports_every_setting_missing(game, fake, events)
 
     missing = [r["setting"] for r in events() if r["event"] == "Game setting not found"]
     assert len(missing) == 5
+
+
+def test_a_dialog_closed_while_reading_is_not_reported_as_missing_settings(game, fake, events) -> None:
+    # Live 2026-12-18 11:15 (Windows): the dialog opened, then closed under the bot (a click while the player was
+    # switching windows). The bot read the "⋮" menu behind it for 12 pages and logged all five settings "not found".
+    play_settings(fake)
+    real = fake.on_action
+    wheeled = [0]
+
+    def closes_after_two_pages(action: tuple) -> None:
+        real(action)
+        if action[0] == "button" and action[1] == 5 and action[2]:
+            wheeled[0] += 1
+            if wheeled[0] > 2 * 6:
+                fake.frame[:] = MENU  # the dialog is gone: the menu behind it shows
+
+    fake.on_action = closes_after_two_pages
+    assert not check_game_settings(game, Shop(game))
+
+    names = [r["event"] for r in events()]
+    assert "Game setting not found" not in names and "Game settings checked" not in names
+    assert [r.get("reason") for r in events() if r["event"] == "Game settings not checked"] == ["dialog closed"]
+    assert wheel_notches(fake) == 3 * 6  # it stopped at the first page without the dialog
+    assert fake.clicks()[-1] == (1244, 712)  # the shop closed, no click inside the menu
 
 
 def test_without_the_menu_nothing_is_clicked_inside_it(game, fake, events) -> None:

@@ -5,7 +5,12 @@ On the current game version (measured 2026-10-28) every minion has its own butto
 ascending (wiki). The original's "claim all /
 send all" clicks land on the Daily Bonus banner, and its trigger, yellow at (99, 113), is the Ascension
 button's glow (it glows while ascending is "Recommended"), not minions coming back.
+
+On a later game version (live 2026-12-18) a mission is free: its button only says "Send on Mission", and a
+"Send 'em all" button (a grey "All Minions working..." once they all are) sits over the list. The buttons are
+still sent one by one, the same way on both versions.
 """
+from pathlib import Path
 from typing import NamedTuple
 
 import numpy as np
@@ -16,6 +21,7 @@ from idle_runner.config import Settings
 from idle_runner.game import Game, Point
 from idle_runner.game_settings import _bands
 from idle_runner.log import event
+from idle_runner.png import read_png
 from idle_runner.shop import SCROLLBAR_TRACK_1254
 
 SEND = (0x54, 0x17, 0x87)           # "Send on Mission (-N SP)"
@@ -29,6 +35,12 @@ HEADER_DIGITS = (0xA6, 0x75, 0xFE)  # the header's "N available"
 BUTTON_LEFT, BUTTON_RIGHT = 410, 436
 LIST_TOP, LIST_BOTTOM = 136, 659    # the list between the header and the tab bar (client y 105-628)
 BUTTON_HEIGHT = 120                 # a whole button shows 123 px of its colour (client y 222-344)
+# All the white text on a free mission's button: "Send on Mission" (free-773835.png in tests/fixtures/minions) and
+# "Dar Misión" (the words of the paid button in es-send-149022.png: a free one isn't recorded in Spanish yet).
+FREE_TEXTS = [(read_png(Path(__file__).parent / f"mission_free_{language}.png") == 255).all(axis=2)
+              for language in ("en", "es")]
+# How much of the text has to match: letters land up to 1 px apart (0.90 between a Linux and a Windows frame).
+FREE_TEXT_MATCH = 0.8
 # With the tree's "The Chosen One" (Santi, 2026-11-03) each row has an orange Prestige button above a shorter one:
 # "+N" Divinity Points for resetting that minion's level (the panel's Divinities tab adds them up as "Prestige
 # Minions"). Never clicked. The button under it shows 67-68 px of colour, ~15 px below the box (live 00:11).
@@ -37,7 +49,10 @@ PRESTIGE_BUTTON_HEIGHT = 64
 # Each claim floats "N earned / Ascend to claim them" up over the rows above for ~2.4 s (live 2026-11-03): a button
 # under it isn't whole, so on 10-30 a send and a claim went unseen.
 EARNED_TEXT_MS = 2500
-NO_TAB = 0x3E260A  # the ascension panel's tab bar where a tab isn't unlocked
+# Where a tab isn't unlocked the ascension panel's tab bar is its dark brown: 3E260A (2026-11-19), 3F1B07 (live
+# 2026-12-18, so a check for 3E260A alone missed it and clicked the empty place twice, 4 s and a problem mark a visit).
+# A tab there is far lighter: 5E261B selected, 8E3625 not, with its white icon over it.
+NO_TAB_SLOT = (302, 666, 360, 696)  # AutoIt, inside the Minions tab's place, around its icon
 # How often that wait looks for a Random Box beside the panel: one shows there for ~3 s (actions.box_beside_panel).
 BOX_POLL_MS = 250
 # "241 M available": a suffixed amount. The game wrote 9,482,458 in full (tree header 2026-10-30), so a suffixed one is
@@ -99,9 +114,24 @@ def trim(glyph: np.ndarray) -> np.ndarray:
     return glyph[rows[0]:rows[-1] + 1]
 
 
+def free_mission(white: np.ndarray) -> bool:
+    """Whether the white text of a send button (`white`: its pixels, True where white) says the mission is free: one
+    of FREE_TEXTS and nothing else, centred from top to bottom. A paid button whose cost doesn't show has the same
+    words higher up (12 px or more), where the cost's line would leave them."""
+    ys, xs = white.nonzero()
+    if not len(ys) or abs(int(ys.min() + ys.max()) - len(white)) > 6:  # twice the distance to the middle
+        return False
+    text = white[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    return any(text.shape == known.shape and (text & known).sum() >= FREE_TEXT_MATCH * (text | known).sum()
+               for known in FREE_TEXTS)
+
+
 def read_mission_cost(game: Game, top: int) -> int | None:
     """The cost on the send button whose top edge is at `top`: the white line with "(-10 SP)", the button's third
-    line in English and its second in Spanish ("Dar Misión (-1,000 SP)", 2026-10-28)."""
+    line in English and its second in Spanish ("Dar Misión (-1,000 SP)", 2026-10-28). 0 for a button with no cost
+    on it: on a later game version a mission is free and the button only says "Send on Mission" (live
+    2026-12-18, next to a "Send 'em all" button over the list). None for a cost that can't be read, or for a
+    button that isn't surely free: clicked without enough SP, the game may offer to pay with jewels."""
     # Client x 415-591: inside the button in both layouts (English 415-613, Spanish 398-597), clear of the reward bar
     # beside it and of the list's scrollbar right of the Spanish one.
     button = game.grab(423, top, 599, top + BUTTON_HEIGHT)
@@ -122,7 +152,7 @@ def read_mission_cost(game: Game, top: int) -> int | None:
                 cost = sp_amount(mask[:, x:], line[:, x:])
                 if cost is not None:
                     return cost  # else a 1 px piece of another glyph ("(" has one): the dash may follow
-    return None
+    return 0 if free_mission(white) else None
 
 
 def buttons(game: Game, color: tuple[int, int, int] = SEND) -> list[tuple[int, int]]:
@@ -197,6 +227,13 @@ def scroll(game: Game, up: bool, notches: int) -> bool:
     return True
 
 
+def no_minions_tab(game: Game) -> bool:
+    """The Minions tab's place in the tab bar is empty: all of it the panel's dark brown (NO_TAB_SLOT)."""
+    slot = game.grab(*NO_TAB_SLOT).astype(int)
+    red, green, blue = slot[..., 0], slot[..., 1], slot[..., 2]
+    return bool(((red >= 0x30) & (red <= 0x48) & (green <= 0x2C) & (blue <= 0x10)).all())
+
+
 def minions_shown(game: Game) -> bool:
     """Wait up to 2 s for the Minions tab: its shade and a button of a known colour. The shade fades in (200 ms
     after the click it still hadn't when the tree had just switched tabs, live 2026-10-28 02:43), and alone it
@@ -243,9 +280,9 @@ def send_minions(game: Game) -> Visit:
     if not open_ascension_tab(game):
         close_panel(game)  # exit
         return Visit(sent, bonus=False)
-    # After an Ultra Ascension the tab only comes back with the Minions node: its place in the tab bar is empty
-    # (3E260A, 50 black box frames of 2026-11-19). Clicking there twice cost 4.5 s a visit and a problem mark.
-    if game.pixel_is(332, 676, NO_TAB, quiet=True) and game.pixel_is(310, 692, NO_TAB, quiet=True):
+    # Before the Minions node is bought (again, after an Ultra Ascension) its place in the tab bar is empty (50 black
+    # box frames of 2026-11-19; live 2026-12-18). Clicking there twice cost 4.5 s a visit and a problem mark.
+    if no_minions_tab(game):
         event("Minions not unlocked")
         close_panel(game)
         return Visit(sent, bonus=False)
@@ -319,11 +356,16 @@ def send_minions(game: Game) -> Visit:
                 break
             continue
         top, cost = affordable[0]
+        aways = len(send_buttons(game, AWAY))
         game.click(522, top + heights[top] // 2)  # the button's middle
         deadline = game.now() + 2000
         # It went: the SP dropped by the cost, or ("241 M" doesn't move) the button turned "On a Mission...". A jewel
-        # offer for missing SP does neither.
-        while read_available_sp(game) != available - cost and top not in send_buttons(game, AWAY):
+        # offer for missing SP does neither. A free mission leaves the SP as it was: the button turned, or with the
+        # list moved (the banner over it changes) one more minion is away. Fewer send buttons prove nothing: a
+        # dialog over the list hides them too.
+        while not (top in send_buttons(game, AWAY)
+                   or (read_available_sp(game) == available - cost if cost
+                       else len(send_buttons(game, AWAY)) > aways)):
             if game.now() > deadline:
                 event("Minion not sent", reason="no effect", cost=cost)
                 game.save_frame("minion-send-no-effect")

@@ -142,7 +142,7 @@ The first time the bot presses a key, KDE Plasma on Wayland asks whether to allo
 | 🛡️ **Safe ascending** | Never clicks the **Ultra Ascend** button: it confirms on a safe spot, and only once the "Are you sure?" dialog is up. It never Ultra Ascends. |
 | ♻️ **Ultra Ascension aware** | Handles the game after an Ultra Ascension: a shop without the Quests tab, no Minions tab, a single Ascend button. |
 | 🔧 **Never gets stuck** | A screen that never shows up is logged with a screenshot and skipped. After 5 errors in a row it stops safely. |
-| 📼 **Black box** | Keeps the last hour of gameplay. Press **Mark problem** and that moment is saved for good. |
+| 📼 **Black box** | Keeps the last 10 minutes of gameplay. Press **Mark problem** and that moment is saved for good. |
 | 📐 **Window check** | Pauses with a warning while the window isn't 1280x720. |
 | 🧪 **Automated tests** | Over 600 tests, many replaying real game screenshots. |
 
@@ -160,7 +160,7 @@ The first time the bot presses a key, KDE Plasma on Wayland asks whether to allo
 - **After an ascension:** the coin counter is read, and the bot buys as soon as it shows 6 coins (the sword's first level), by the bot's ascension or yours. Then buying restarts at `post_ascend_first_buy_seconds` (default 15 s) and the wait doubles up to `auto_buy_minutes`.
 - **Ascend by %:** every `ascend_bonus_sample_minutes` the bot opens the Ascension tab and reads the button's "+X% CpS bonus" (SP gained by ascending ÷ SP earned so far). With `auto_ascend_percent` set, it ascends at the first reading that reaches it; `auto_ascend_minutes` stays as the cap. A bonus it can't read is logged with a screenshot, never guessed.
 - **Ascension Tree:** with `auto_buy_tree`, the bot zooms the tree all the way out (where every node has a fixed place) and reads every node's state from its colour: bought, buyable with the SP you have, too expensive, or locked. Following `tree_order` (see Settings), it skips bought and locked nodes without touching them, buys the first one it can afford and reads the tree again from the start of the order, and stops at the first node that costs more SP than you have, so it saves up for it. An Ultra Ascension needs nothing special: the tree shows the reset. It runs at start, after each ascension by the bot, and after one by hand.
-- **Minions:** at start, after each tree run and when a mission it started should be over, the bot claims the minions back from their missions and sends every minion whose mission your unspent SP covers. It knows each mission's length from its cost (the wiki's table); tick the Divinities that speed missions up (Work Benefits, Improved Work Conditions, Greeks Blessing) on the Settings page. Missions it didn't start are looked at every hour. It reads the mission's cost on the button and your SP in the header first, so the game never gets to offer jewels for the rest. Once a day, after sending them, it takes the free Daily Bonus (3 hours off every mission running) while a minion is away.
+- **Minions:** at start, after each tree run and when a mission it started should be over, the bot claims the minions back from their missions and sends every minion whose mission your unspent SP covers. It knows each mission's length from its cost (the wiki's table); tick the Divinities that speed missions up (Work Benefits, Improved Work Conditions, Greeks Blessing) on the Settings page. Missions it didn't start are looked at every hour. It reads the mission's cost on the button and your SP in the header first, so the game never gets to offer jewels for the rest. On game versions where missions are free (the button shows no cost), it sends them all and looks again every hour. Once a day, after sending them, it takes the free Daily Bonus (3 hours off every mission running) while a minion is away.
 - **Bonus Stage 1** (while the tree's "Bonus Stage 2" node isn't bought) is skipped: the bot lets its first section run out and closes it.
 - **Bonus Stage 3:** sections 1 and 4 are played by looking at the platforms (the original's timed jumps no longer fit the game); sections 2 and 3 keep the original's jumps.
 - One-shot crafts (Dimensional/Bidimensional staff) apply once per run. The portal rotation restarts from `circle_portals_count`.
@@ -227,12 +227,13 @@ Coordinates in the code are in the original AutoIt script's frame (window includ
 - `logs/events.jsonl`: one JSON object per event (`ts`, `event`, extra fields), for analysis. Ascend-bonus readings are `Ascend bonus` events with a `percent` field.
 - `logs/frames/`: PNG screenshots at minigame start/end, safety-net timeouts (`stuck-*`), crashes (`crash-*`), unreadable ascend bonuses and tree nodes that weren't bought.
 - `.venv/bin/python -m idle_runner stats`: event counts and routine durations.
-- `logs/blackbox/`: the black box. While the bot runs, a separate process saves the game window `blackbox_fps` times a second (default 4, about 100 KB a frame) and keeps the last `blackbox_minutes` (default 60, about 1.4 GB).
-- `logs/marks/<time>-<why>/`: frames kept for good, with a `note.txt`:
+- `logs/blackbox/`: the black box. While the bot runs, a separate process saves the game window `blackbox_fps` times a second (default 2, about 100 KB a frame) and keeps the last `blackbox_minutes` (default 10, about 120 MB).
+- `logs/marks/<time>-<why>/`: frames kept after the black box moves on, with a `note.txt`:
   - by the black box itself around every anomaly the bot logs (a minute before to 30 s after; see `ANOMALIES` in `idle_runner/blackbox.py`);
   - by **Mark problem** in the window, or `.venv/bin/python -m idle_runner mark "what you saw"`: the last 5 minutes. Mark as soon as you notice something.
 
-  The frames are hard links, so a mark costs no extra space until the black box prunes its copy. Delete old marks by hand.
+  The frames are hard links, so a mark costs no extra space until the black box prunes its copy.
+- `recordings_max_mb` (default 500, 0 = no limit) caps `frames/`, `blackbox/` and the automatic marks together: past it, the oldest are deleted. Marks you make yourself are never deleted; remove them by hand. To debug with the longer history of before, use `blackbox_fps = 4`, `blackbox_minutes = 60` and `recordings_max_mb = 0`.
 - `.venv/bin/python -m idle_runner blackbox`: only the black box, e.g. while you play by hand.
 - Every click, wheel notch and key hold the bot sends is in `idle_runner.log` (not on the console). The jumper's taps are only there at `log_level = "DEBUG"`.
 
@@ -241,6 +242,14 @@ Coordinates in the code are in the original AutoIt script's frame (window includ
 ## 💛 Support
 
 Idle Slayer Bot is free and always will be. If it saves you some clicks and you'd like to say thanks, you can [buy me a coffee on Ko-fi](https://ko-fi.com/santiguti). Bug reports and ideas in [Issues](../../issues) help just as much.
+
+## 🤝 Contributing
+
+Bug reports and fixes are welcome. For a bug, open an [issue](../../issues) with the matching part of `logs/idle_runner.log`, or send a pull request with a test that fails without the fix. For a new feature, open an issue first so we can agree on it before you write the code.
+
+Thanks to everyone who has [contributed code](../../graphs/contributors):
+
+- [@lukezamboni](https://github.com/lukezamboni): Bonus Stages recognised again after a game update, and fixes to the game settings check and the Minions tab.
 
 ## 🙏 Credits
 
