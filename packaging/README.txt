@@ -4,7 +4,7 @@ https://github.com/santiguti/idle-slayer-bot
 HOW TO START
 1. Unzip this folder anywhere (a normal folder like Downloads is fine; don't run it from inside the zip).
 2. Start Idle Slayer in a 1280x720 window and keep it in front.
-3. Double-click IdleSlayerBot.exe, check the settings, and press Start.
+3. Double-click IdleSlayerBot.exe, fix what its Dashboard lists, check the settings, and press Start.
 
 Your settings (config.toml) and the logs are saved in this same folder.
 config.example.toml explains every setting.
@@ -19,5 +19,6 @@ input can look suspicious to antivirus software. In SmartScreen choose "More inf
 To check the download, compare the SHA-256 of the zip with the .sha256 file next to it on the release page
 (PowerShell: Get-FileHash IdleSlayerBot-*.zip). The source code is on GitHub; you can also run it from source.
 
-The bot only looks at the pixels of the game window and sends keys and mouse clicks. It never reads or
-changes the game's memory, files or network traffic, and it never spends jewels.
+The bot looks at the pixels of the game window and sends keys and mouse clicks. It also reads the game's
+preferences (its keys and display options) to check how the game is set up. It never reads the game's memory,
+saves or network traffic, never changes its files, and it never spends jewels.

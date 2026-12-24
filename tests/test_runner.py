@@ -722,7 +722,8 @@ def test_minions_are_visited_again_when_their_mission_ends(game, fake, jumper, m
     fake.t += 6_000
     runner.tick()  # sends the White Knight
     fake.t += 153 * 60_000
-    runner.tick()  # not back yet, and no hourly look while a return is known
+    runner.timer_minions = fake.t  # the hourly look isn't what this is about
+    runner.tick()  # not back yet
     assert len(visits) == 1
 
     fake.t += 2 * 60_000
@@ -877,7 +878,7 @@ def test_buy_now_runs_auto_upgrade_at_the_next_slow_check(game, fake, jumper, mo
     """The window's "Buy now" (Heldof, 2026-10-29): a buy at the next slow check, then the timer counts from it."""
     runner = Runner(game, replace(Settings(), auto_buy_upgrades=False), jumper)  # no timed buys
     buys = []
-    monkeypatch.setattr(runner, "buy", lambda: buys.append(fake.t))
+    monkeypatch.setattr(runner.shop, "auto_upgrade", lambda: buys.append(fake.t) is None)
     fake.t += 6_000
     runner.tick()
     runner.last_slow = fake.t  # the start's checks (settings, minions) take seconds of the clock
@@ -888,7 +889,7 @@ def test_buy_now_runs_auto_upgrade_at_the_next_slow_check(game, fake, jumper, mo
 
     fake.t += 5_000
     runner.tick()
-    assert len(buys) == 1 and not runner.buy_request.is_set() and runner.timer_buy == buys[0]
+    assert len(buys) == 1 and not runner.buy_request.is_set() and runner.timer_buy >= buys[0]
 
 
 def test_buy_now_works_with_auto_buy_off(game, fake, jumper, monkeypatch) -> None:
@@ -912,3 +913,94 @@ def test_buy_now_waits_for_a_minigame(game, fake, jumper, monkeypatch) -> None:
     fake.t += 6_000
     runner.tick()
     assert calls == ["bonus stage", "buy"]
+
+
+def test_claims_wait_while_a_random_box_is_on_screen(game, fake, jumper, monkeypatch) -> None:
+    # Live 2026-12-22 22:36:18: a buy stopped for a box, and a claim opened the shop again in the same second.
+    runner = Runner(game, Settings(), jumper)
+    claims, box = [], [True]
+    monkeypatch.setattr(runner.shop, "claim_quests", lambda: claims.append(fake.t) is None)
+    monkeypatch.setattr(runner_module, "box_on_screen", lambda g: box[0])
+    fake.paint(1130, 610, 0xCFCF46)
+    runner.tick()
+    assert claims == []
+
+    box[0] = False
+    runner.tick()
+    assert len(claims) == 1
+
+
+@pytest.mark.parametrize("cut_short", ["buy_tree", "send_minions", "buy_now", "game_settings", "auto_ascend"])
+def test_a_routine_cut_short_by_a_focus_loss_runs_again(game, fake, jumper, monkeypatch, tmp_path,
+                                                        cut_short: str) -> None:
+    state = tmp_path / "state.json"
+    update_state(state, settings_ok_date=date.today().isoformat())
+    settings = replace(Settings(), auto_buy_upgrades=False, auto_buy_tree=cut_short == "buy_tree",
+                       auto_ascend=cut_short == "auto_ascend", ascend_bonus_sample_minutes=0)
+    runner = Runner(game, settings, jumper, state)
+    runner.minions_due = cut_short == "send_minions"
+    runs: list[float] = []
+
+    def routine(name: str, result: object):
+        def run(*_: object) -> object:
+            if name == cut_short:
+                runs.append(fake.t)
+                if len(runs) == 1:
+                    raise GameUnavailable("the game window is not focused")
+            return result
+        return run
+
+    monkeypatch.setattr(runner.tree, "buy", routine("buy_tree", None))
+    monkeypatch.setattr(runner_module, "send_minions", routine("send_minions", Visit([], False)))
+    monkeypatch.setattr(runner.shop, "auto_upgrade", routine("buy_now", True))
+    monkeypatch.setattr(runner_module, "check_game_settings", routine("game_settings", True))
+    monkeypatch.setattr(runner.shop, "auto_ascend", routine("auto_ascend", True))
+    if cut_short == "buy_now":
+        runner.buy_request.set()
+    if cut_short == "game_settings":
+        runner.settings_request.set()  # asked for: checked again even though today's check was right
+    fake.t += 31 * 60_000  # past auto_ascend_minutes
+    with pytest.raises(GameUnavailable):
+        runner.tick()
+
+    for _ in range(4):
+        fake.t += 6_000
+        runner.tick()
+
+    assert len(runs) == 2  # again once the game is back, and only once
+
+
+def test_the_buy_timer_counts_from_the_end_of_a_buy(game, fake, jumper, monkeypatch) -> None:
+    # Live 2026-12-22 22:34:58: a 51 s buy, 15 s after ascending, stopped for a box and began again at once.
+    runner = Runner(game, replace(Settings(), auto_buy_upgrades=True), jumper)
+    runner.buy_minutes = 0.25
+    ends: list[float] = []
+    starts: list[float] = []
+
+    def auto_upgrade() -> bool:
+        starts.append(fake.t)
+        fake.t += 51_000
+        runner.shop.opened = True
+        ends.append(fake.t)
+        return False
+
+    monkeypatch.setattr(runner.shop, "auto_upgrade", auto_upgrade)
+    fake.t += 16_000
+    while len(starts) < 2:
+        runner.tick()
+
+    assert starts[1] - ends[0] >= BOX_RETRY_MS
+
+
+def test_minions_are_visited_hourly_while_a_long_mission_is_out(game, fake, jumper, monkeypatch) -> None:
+    # The Stone Golem's 23 h mission: a minion sent before the restart waited for it to be claimed.
+    sends = iter([Visit([3_000], False), Visit([], False)])
+    visits: list[float] = []
+    monkeypatch.setattr(runner_module, "send_minions", lambda g: visits.append(fake.t) or next(sends))
+    runner = Runner(game, Settings(), jumper)
+    fake.t += 6_000
+    runner.tick()
+    fake.t += 61 * 60_000
+    runner.tick()
+
+    assert len(visits) == 2

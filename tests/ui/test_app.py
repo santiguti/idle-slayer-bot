@@ -9,6 +9,7 @@ import pytest
 import idle_runner.ui.app as app_module
 from idle_runner.ui.app import PAGES, App, BotProcess, GameProbe
 
+REAL_STATUS = GameProbe.status
 pytestmark = pytest.mark.skipif(sys.platform == "linux" and not os.environ.get("DISPLAY"), reason="needs a display")
 
 
@@ -17,6 +18,7 @@ def window(tmp_path, monkeypatch, root):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(app_module, "latest_tag", lambda: None)  # no network in tests
     monkeypatch.setattr(GameProbe, "status", lambda self, name: ("off", "Idle Slayer isn't running"))
+    monkeypatch.setattr(app_module, "read_prefs", dict)  # not this PC's own game
 
     def build(config_text: str = "") -> App:
         config = tmp_path / "config.toml"
@@ -213,3 +215,78 @@ def test_buy_now_with_the_bot_stopped_says_so(window) -> None:
     app.buy_button.invoke()
 
     assert "Start" in app.feed[-1][2]
+
+
+def packed(app: App) -> tuple[bool, bool]:
+    """Whether the dashboard shows the setup checklist and this run's numbers."""
+    return app.checklist.outer.winfo_manager() == "pack", app.stats_panel.winfo_manager() == "pack"
+
+
+def test_a_new_install_shows_the_setup_checklist_until_the_bot_starts(window, monkeypatch) -> None:
+    app = window()
+    assert packed(app) == (True, False)
+
+    monkeypatch.setattr(app.bot, "running", lambda: True)
+    app.refresh()
+
+    assert packed(app) == (False, True)
+
+
+def test_a_wrong_key_brings_the_checklist_back(window, tmp_path, monkeypatch) -> None:
+    from idle_runner.state import update_state
+    update_state(tmp_path / "state.json", settings_ok_date="2026-12-23")
+    app = window()
+    assert packed(app) == (False, True)
+
+    monkeypatch.setattr(app_module, "read_prefs", lambda: {"KeyBind_1 jump": "Space"})
+    app.last_probe = float("-inf")
+    app.poll()
+
+    assert packed(app) == (True, False)
+
+
+def test_the_window_can_be_set_to_the_right_size(window, monkeypatch) -> None:
+    sizes = [(1600, 900)]
+
+    class Backend:
+        def find_window(self) -> None: ...
+
+        def size(self) -> tuple[int, int]:
+            return sizes[-1]
+
+        def resize(self, width: int, height: int) -> None:
+            sizes.append((width, height))
+
+    monkeypatch.setattr(GameProbe, "status", REAL_STATUS)
+    monkeypatch.setattr(app_module, "open_backend", lambda name: Backend())
+    app = window()
+    app.last_probe = float("-inf")
+    app.poll()
+
+    app.checklist.fit_button.invoke()
+    app.poll()
+
+    assert sizes[-1] == (1280, 720)
+    assert app.checklist.rows[0].state == "ok"
+
+
+def test_fitting_a_closed_game_never_raises() -> None:
+    GameProbe().fit()
+
+
+def test_mark_problem_keeps_its_room_beside_a_long_checklist(window) -> None:
+    # Seen 2026-12-23 with six rows to fix: the row had no height left. Pack gives out room in packing order.
+    app = window()
+    slaves = app.recent_panel.master.pack_slaves()
+
+    assert slaves.index(app.note.master) < slaves.index(app.checklist.outer) < slaves.index(app.recent_panel)
+
+
+def test_the_checklist_starts_with_what_is_not_right(window, monkeypatch) -> None:
+    monkeypatch.setattr(app_module, "read_prefs", lambda: {"KeyBind_1 jump": "UpArrow", "KeyBind_1 boost": "RightArrow",
+                                                           "KeyBind_1 ragemode": "None"})
+    app = window()
+
+    assert [row.state for row in app.checklist.shown[:2]] == ["wrong", "unknown"]
+    assert app.checklist.shown[0].label == "Rage: R"
+    assert app.checklist.shown[-1].state == "ok"

@@ -382,7 +382,8 @@ class Shop:
         self.buy_upgrade()
 
     def claim_quests(self) -> bool:
-        """Claim every quest reward; False when the shop showed nothing to claim (or couldn't be read)."""
+        """Claim every quest reward; False when it claimed nothing (or the shop couldn't be read): the runner then
+        waits before the next try, also when the Quests tab glows for something the bot can't see."""
         g = self.game
         event("Claiming quest")
         self.close_if_open()
@@ -483,6 +484,7 @@ class Shop:
                     break
             if g.now() > deadline:
                 g.stuck("claim_quests")
+                claimed = claimed and found is None  # still on a button: most likely it takes no click
                 break
         self.dailies_day = daily_quests_day()
         g.save_frame("claim-quests-end")

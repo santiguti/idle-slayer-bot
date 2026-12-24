@@ -14,7 +14,7 @@
 
 **Un bot de Idle Slayer para Windows y Linux.** Juega [Idle Slayer](https://store.steampowered.com/app/1353300/Idle_Slayer/) por ti. Salta, recoge cajas, compra mejoras, juega los minijuegos, asciende cuando conviene y gasta tus Puntos de Asesino en el Árbol de Ascensión.
 
-Solo **mira la ventana del juego y pulsa teclas**, igual que lo harías tú. Nunca toca la memoria, los archivos ni las partidas guardadas del juego.
+Solo **mira la ventana del juego y pulsa teclas**, igual que lo harías tú. Nunca lee la memoria ni las partidas guardadas del juego, y nunca cambia sus archivos.
 
 **[⬇️ Descargar para Windows o Linux](https://santiguti.github.io/idle-slayer-bot/es/)** (o baja los archivos desde [Releases](../../releases))
 
@@ -47,7 +47,7 @@ Solo **mira la ventana del juego y pulsa teclas**, igual que lo harías tú. Nun
 
 ## 🔒 Seguridad
 
-- Solo lee píxeles de la ventana del juego y envía teclas y clics. Nunca lee ni cambia la memoria, los archivos ni el tráfico de red del juego.
+- Solo lee píxeles de la ventana del juego y envía teclas y clics. Nunca lee la memoria, las partidas guardadas ni el tráfico de red del juego, y nunca cambia sus archivos. Lo único que lee ahí son las preferencias del juego (sus teclas y opciones de pantalla), para revisar si está listo.
 - Nunca gasta gemas (cuestan dinero real): en el Árbol de Ascensión pulsa Comprar solo cuando el juego muestra que alcanzan los Puntos de Asesino, y cierra cualquier oferta que pida gemas.
 - Nunca usa Ultra Ascender.
 - La compra de nodos del árbol está desactivada hasta que la actives. Ascender viene activado (con un +20 % de bonus de MpS, o cada 30 minutos como máximo); desactívalo en la página Configuración si prefieres ascender tú.
@@ -74,12 +74,19 @@ python3 -m venv .venv
 .venv/bin/pip install -e .
 ```
 
-**2. Prepara el juego:**
+**2. Prepara el juego:** ponlo en ventana y abre el bot (paso 3). Su Panel muestra lo que necesita el juego, dice cómo corregir lo que esté mal y puede ajustar la ventana a 1280x720 por ti. Y no compres a mano el **Imán Vertical para Cajas Aleatorias**: con él, el bot no puede recoger las que pasan flotando.
+
+<details>
+<summary>La lista completa</summary>
+
 - En ventana, a **1280x720**, en **español** o en **inglés**.
-- Teclas: salto = **flecha arriba**, impulso = **flecha derecha**.
+- Teclas: salto = **flecha arriba**, impulso = **flecha derecha**, furia = **R**.
 - En Ajustes, *Desactivar el cursor personalizado* activado, y *Confirmar diálogo al activar el portal* y *Usar notación científica* desactivados.
 - *Compra masiva redondeada* y *Ocultar recompensas de Misiones Bloqueadas* activados.
-- No compres el **Imán Vertical para Cajas Aleatorias**.
+
+El Panel mide la ventana y lee el resto de las preferencias del juego, salvo el diálogo del portal, que el bot revisa después de Iniciar. Puede que el juego guarde los cambios solo al cerrarse, así que uno puede tardar hasta entonces en aparecer.
+
+</details>
 
 En el primer inicio de cada día el bot abre los Ajustes del juego, lee estas opciones (solo las lee y después pulsa Cancelar) y muestra las que están mal en la página Actividad. Cuando todas están bien, no vuelve a mirarlas ese día; **Revisar los ajustes del juego ahora**, en la página Configuración, hace que las mire otra vez.
 
@@ -87,7 +94,7 @@ En el primer inicio de cada día el bot abre los Ajustes del juego, lee estas op
 
 Pulsa **Iniciar** y haz clic en el juego. El bot solo juega mientras la ventana del juego está activa: cambia a otra ventana para pausarlo y vuelve a hacer clic en el juego para seguir. La ventana muestra:
 
-- **Panel:** qué está haciendo el bot, si encontró el juego con el tamaño correcto, los números de esta partida y los últimos eventos.
+- **Panel:** qué falta preparar en el juego, qué está haciendo el bot, si encontró el juego con el tamaño correcto, los números de esta partida y los últimos eventos.
 - **Configuración:** cada opción explicada con palabras simples, guardada en cuanto la cambias.
 - **Orden del árbol:** qué nodos del Árbol de Ascensión compra el bot y en qué orden. Arrástralos, agrega o quita nodos, o vuelve al orden recomendado.
 - **Actividad:** todo lo que hizo el bot, filtrado por compras, ascensiones, minijuegos o problemas.

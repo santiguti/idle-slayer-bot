@@ -14,7 +14,7 @@
 
 **An Idle Slayer bot for Windows and Linux.** It plays [Idle Slayer](https://store.steampowered.com/app/1353300/Idle_Slayer/) for you. It jumps, collects boxes, buys upgrades, plays the minigames, ascends when it's worth it and spends your Slayer Points on the Ascension Tree.
 
-It only **looks at the game window and presses keys**, the same way you would. It never touches the game's memory, files or saves.
+It only **looks at the game window and presses keys**, the same way you would. It never reads the game's memory or saves, and never changes its files.
 
 **[⬇️ Download for Windows or Linux](https://santiguti.github.io/idle-slayer-bot/)** (or grab the files from [Releases](../../releases))
 
@@ -45,7 +45,7 @@ It only **looks at the game window and presses keys**, the same way you would. I
 
 ## 🔒 Safety
 
-- It only reads pixels from the game window and sends keys and mouse clicks. It never reads or changes the game's memory, files or network traffic.
+- It only reads pixels from the game window and sends keys and mouse clicks. It never reads the game's memory, saves or network traffic, and never changes its files. The only thing it reads there is the game's preferences (its keys and display options), to check how the game is set up.
 - It never spends jewels (they cost real money): it presses Buy in the Ascension Tree only when the game shows enough Slayer Points, and closes any jewel offer.
 - It never Ultra Ascends.
 - Tree buying is off until you turn it on. Ascending is on from the start (at a +20% CpS bonus, at the latest every 30 minutes); turn it off on the Settings page if you'd rather ascend yourself.
@@ -72,12 +72,19 @@ python3 -m venv .venv
 .venv/bin/pip install -e .
 ```
 
-**2. Set up the game:**
+**2. Set up the game:** run it in a window and open the bot (step 3). Its Dashboard lists what the game needs, says how to fix what's wrong, and can set the window to 1280x720 for you. And don't buy the **Vertical Magnet** by hand: with it, the bot can't get the floating Random Boxes.
+
+<details>
+<summary>The full list</summary>
+
 - Windowed, **1280x720**, in **English** or **Spanish**.
-- Keybinds: jump = **Up arrow**, boost = **Right arrow**.
+- Keybinds: jump = **Up arrow**, boost = **Right arrow**, rage = **R**.
 - Disable the custom cursor, the portal dialogue and scientific notation.
 - Enable *rounded bulk* and *hide locked quest rewards*.
-- Don't buy the **Vertical Magnet**.
+
+The Dashboard measures the window and reads the rest from the game's preferences, except the portal dialogue, which the bot checks after Start. The game may save a change only when it closes, so it can take until then to show.
+
+</details>
 
 At the first start of each day the bot opens the game's Settings, reads these options (it only reads them, then presses Cancel) and lists any that are wrong on the Activity page. Once they're all right it doesn't look again that day; **Check game settings now** on the Settings page makes it look again.
 
@@ -85,7 +92,7 @@ At the first start of each day the bot opens the game's Settings, reads these op
 
 Press **Start**, then click on the game. The bot only plays while the game window is focused: switch to another window to pause it, and click the game again to resume. The window shows:
 
-- **Dashboard:** what the bot is doing, whether the game is found at the right size, this run's numbers and the latest events.
+- **Dashboard:** what's left to set up in the game, what the bot is doing, whether the game is found at the right size, this run's numbers and the latest events.
 - **Settings:** every option in plain words, saved as you change it.
 - **Tree order:** which Ascension Tree nodes the bot buys, and in what order. Drag them, add or remove them, or go back to the recommended order.
 - **Activity:** everything the bot did, filtered by purchases, ascensions, minigames or problems.

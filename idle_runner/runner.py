@@ -2,7 +2,8 @@
 import dataclasses
 import signal
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import date
 from pathlib import Path
 
@@ -29,7 +30,7 @@ EXPECTED_SIZE = (1280, 720)
 WINDOW_RETRY_MS = 2000  # how often to look for the game window again after it is gone
 BOX_RETRY_MS = 15_000  # buy again this soon after a Random Box stopped a buy
 SIX_COIN_TIMEOUT_MS = 120_000  # buy anyway if the counter stays unreadable this long after reading < 6
-MINIONS_EVERY_MS = 60 * 60_000  # while no mission end is known (missions sent by hand or before a restart)
+MINIONS_EVERY_MS = 60 * 60_000  # for missions whose end isn't known (sent by hand or before a restart)
 MINIONS_MARGIN_MS = 60_000  # look a minute after a mission should end
 MAX_CONSECUTIVE_CRASHES = 5  # unexpected errors in a row before giving up (e.g. the game window is gone)
 # "MEGA HORDE INCOMING!" (measured 2026-11-02 on 76 hordes recorded 10-29/30). The original's single pixel, the M's
@@ -185,8 +186,10 @@ class Runner:
             self._routine("rage_when_horde", self.rage_when_horde)
         # A quest can be claimed: the shop button pulses 989898 -> CFCF46. The original matches CBCB4C
         # exactly, one ~7 ms frame at 144 FPS; ±16 covers ~160 ms of each pulse (measured 2026-10-22).
+        # Not with a Random Box up: the claim stops for it, and starting again at once kept the jumper paused.
         if (g.now() >= self.quests_idle_until
                 and g.pixel_search(1130, 610, 1130, 610, 0xCBCB4C, variation=16, quiet=True)
+                and not box_on_screen(g)
                 and not self._routine("claim_quests", self.shop.claim_quests)):
             self.quests_idle_until = g.now() + QUESTS_HOLDOFF_MS
         if soul_bonus_active(g):  # rage during soul bonus
@@ -214,7 +217,13 @@ class Runner:
                 if not asked and load_state(self.state).get("settings_ok_date") == today:
                     event("Game settings check skipped", reason="checked today")
                 else:  # the date is kept only while nothing is wrong or missing: until then, every start checks
-                    ok = self._routine("check_game_settings", lambda: check_game_settings(g, self.shop))
+                    try:
+                        ok = self._routine("check_game_settings", lambda: check_game_settings(g, self.shop))
+                    except GameUnavailable:  # cut short: again once the game is back
+                        self.settings_due = True
+                        if asked:
+                            self.settings_request.set()
+                        raise
                     update_state(self.state, settings_ok_date=today if ok else None)
             if start_screen_showing(g):  # bonus stage
                 self._routine("bonus_stage", lambda: bonus_stage(g, s.skip_bonus_stage))
@@ -232,10 +241,8 @@ class Runner:
                 self.portal_count = self.portal_count % 9 + 1
             if self.buy_request.is_set():  # not in the original: even with auto_buy_upgrades off
                 self.buy_request.clear()
-                self.timer_buy = g.now()
                 self.buy()
             elif s.auto_buy_upgrades and g.now() - self.timer_buy > self.buy_minutes * 60_000:
-                self.timer_buy = g.now()
                 self.buy_minutes = min(self.buy_minutes * 2, s.auto_buy_minutes)
                 self.buy()
             elif self.retry_buy_at is not None and g.now() >= self.retry_buy_at:
@@ -255,25 +262,29 @@ class Runner:
                                               and self._clear_of_boxes("auto_ascend"))):
                 if reached:
                     event("Ascend bonus reached", percent=bonus)
-                self.timer_ascend = g.now()
                 self.shop.loop_amount = 0  # the original left this at its last value
-                ascended = self._routine("auto_ascend", self.shop.auto_ascend)
+                with self._due_again_if_cut_short("timer_ascend"):
+                    self.timer_ascend = g.now()
+                    ascended = self._routine("auto_ascend", self.shop.auto_ascend)
                 self.tree_due = self.tree_due or ascended
                 if ascended and s.post_ascend_first_buy_seconds:
                     self.timer_buy = g.now()
                     self.buy_minutes = s.post_ascend_first_buy_seconds / 60
                     event("Post-ascend buy ramp", first_buy_seconds=s.post_ascend_first_buy_seconds)
             if s.auto_buy_tree and self.tree_due and self._clear_of_boxes("buy_tree"):  # not in the original
-                self.tree_due = False
-                self._routine("buy_tree", self.tree.buy)
+                with self._due_again_if_cut_short("tree_due"):
+                    self.tree_due = False
+                    self._routine("buy_tree", self.tree.buy)
                 self.minions_due = True  # it may have just bought a minion
             back = any(t <= g.now() for t in self.minions_back)
-            hourly = not self.minions_back and g.now() - self.timer_minions > MINIONS_EVERY_MS
+            # Also while a mission's end is known: with a 23 h one, the others waited for it.
+            hourly = g.now() - self.timer_minions > MINIONS_EVERY_MS
             if (self.minions_due or back or hourly) and self._clear_of_boxes("send_minions"):
-                self.minions_due = False
-                self.timer_minions = g.now()
-                self.minions_back = [t for t in self.minions_back if t > g.now()]
-                visit = self._routine("send_minions", lambda: send_minions(g))
+                with self._due_again_if_cut_short("minions_due", "timer_minions", "minions_back"):
+                    self.minions_due = False
+                    self.timer_minions = g.now()
+                    self.minions_back = [t for t in self.minions_back if t > g.now()]
+                    visit = self._routine("send_minions", lambda: send_minions(g))
                 for cost in visit.sent:
                     length = mission_ms(cost, s)
                     if length is not None:
@@ -287,11 +298,18 @@ class Runner:
     def buy(self) -> None:
         """AutoUpgrade; if a Random Box stopped it or the shop didn't open, buy again in BOX_RETRY_MS
         (after the jumper got the box and any minigame it started is over: minigames run as routines
-        in between). A shop that doesn't open is retried once, then the normal timer takes over: on
-        2026-10-24 a stuck panel kept it shut for 55 minutes."""
+        in between), also after a focus loss. A shop that doesn't open is retried once, then the normal timer
+        takes over: on 2026-10-24 a stuck panel kept it shut for 55 minutes. The timer counts from the end of the
+        buy: from its start, a 51 s buy stopped by a box began again at once (live 2026-12-22 22:34:58)."""
         self.shop.loop_amount = 0
         retrying = self.retry_buy_at is not None  # tick() leaves it set while it runs the retry
-        completed = self._routine("auto_upgrade", self.shop.auto_upgrade)
+        try:
+            completed = self._routine("auto_upgrade", self.shop.auto_upgrade)
+        except GameUnavailable:
+            self.retry_buy_at = self.game.now() + BOX_RETRY_MS
+            raise
+        finally:
+            self.timer_buy = self.game.now()
         again = not completed and (self.shop.opened or not retrying)
         self.retry_buy_at = self.game.now() + BOX_RETRY_MS if again else None
 
@@ -315,10 +333,9 @@ class Runner:
             event("Coins reached 6", coins=coins)
         self.coins_low_since = None
         self.tree_due = True  # an ascension, maybe by hand: there is SP to spend
-        self.buy()
-        self.timer_buy = g.now()
         if s.post_ascend_first_buy_seconds:
             self.buy_minutes = s.post_ascend_first_buy_seconds / 60
+        self.buy()
 
     def rage_when_horde(self) -> None:
         g, s = self.game, self.s
@@ -352,6 +369,18 @@ class Runner:
             event("Panel postponed", routine=routine, reason="Random Box")
             return False
         return True
+
+    @contextmanager
+    def _due_again_if_cut_short(self, *names: str) -> Iterator[None]:
+        """Give the attributes `names` (what is due, and since when) their values back when a focus loss cuts the
+        block short, so its routine runs again once the game is back. Not after a crash: it could crash forever."""
+        before = {name: getattr(self, name) for name in names}
+        try:
+            yield
+        except GameUnavailable:
+            for name, value in before.items():
+                setattr(self, name, value)
+            raise
 
     def _routine[T](self, name: str, fn: Callable[[], T]) -> T:
         """SyncProcess(False) ... SyncProcess(True) around `fn`, with timing logs."""

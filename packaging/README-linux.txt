@@ -8,7 +8,7 @@ HOW TO START
    ~/.local/share/idle-slayer-bot and adds "Idle Slayer Bot" to your application menu.
    Without it, just run ./IdleSlayerBot from the extracted folder.
 3. Start Idle Slayer in a 1280x720 window and keep it in front.
-4. Open Idle Slayer Bot, check the settings, and press Start.
+4. Open Idle Slayer Bot, fix what its Dashboard lists, check the settings, and press Start.
 
 Your settings (config.toml) and the logs are saved in the folder the program runs from: the extracted folder,
 or ~/.local/share/idle-slayer-bot if you used install.sh (installing again keeps them).
@@ -28,5 +28,6 @@ Put the .sha256 file next to the archive and run:
     sha256sum -c IdleSlayerBot-*-linux-x64.tar.gz.sha256
 The source code is on GitHub; you can also run it from source.
 
-The bot only looks at the pixels of the game window and sends keys and mouse clicks. It never reads or
-changes the game's memory, files or network traffic, and it never spends jewels.
+The bot looks at the pixels of the game window and sends keys and mouse clicks. It also reads the game's
+preferences (its keys and display options) to check how the game is set up. It never reads the game's memory,
+saves or network traffic, never changes its files, and it never spends jewels.

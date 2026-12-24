@@ -2,6 +2,8 @@ import os
 import time
 from pathlib import Path
 
+import pytest
+
 from idle_runner.blackbox import ANOMALIES, BlackBox, limit_disk, mark
 from idle_runner.log import event
 from tests.fakes import read_png
@@ -148,3 +150,19 @@ def test_every_anomaly_is_an_event_the_bot_logs() -> None:
     source = "".join(p.read_text(encoding="utf-8") for p in package.rglob("*.py") if p.name != "blackbox.py")
 
     assert [name for name in ANOMALIES if f'"{name}"' not in source] == []
+
+
+def test_an_anomaly_right_before_the_bot_stops_is_kept(fake, logs) -> None:
+    # Its frames wait 30 s for what happens next, and the bot stops the black box within 3 s.
+    event("Bot started")
+    box = BlackBox(fake, logs, minutes=60)
+    box.watch_events(now=time.time())  # starts at the end of events.jsonl
+    event("Bot stopped after repeated errors")
+    fake.stop_at = fake.t + 3_000
+
+    with pytest.raises(KeyboardInterrupt):
+        box.run(fps=2)
+
+    [folder] = (logs / "marks").iterdir()
+    assert folder.name.endswith("-Bot-stopped-after-repeated-errors")
+    assert list(folder.glob("*.png"))

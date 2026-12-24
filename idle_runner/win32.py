@@ -25,6 +25,8 @@ INPUT_MOUSE, INPUT_KEYBOARD = 0, 1
 MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEEVENTF_WHEEL = 0x0002, 0x0004, 0x0800
 KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP = 0x0001, 0x0002
 WHEEL_DELTA = 120
+SW_RESTORE = 9
+SWP_NOMOVE, SWP_NOZORDER, SWP_NOACTIVATE = 0x0002, 0x0004, 0x0010
 SRCCOPY = 0x00CC0020
 # Every key the bot presses (game.HELD_KEYS): virtual-key code, and whether it is an extended key (arrows).
 VK: dict[str, tuple[int, bool]] = {"Up": (0x26, True), "Right": (0x27, True), "a": (0x41, False),
@@ -85,6 +87,9 @@ def _load_dlls() -> tuple[Any, Any]:
             "GetClientRect": ([HANDLE, ctypes.POINTER(RECT)], ctypes.c_int),
             "ClientToScreen": ([HANDLE, ctypes.POINTER(POINT)], ctypes.c_int),
             "GetForegroundWindow": ([], HANDLE),
+            "ShowWindow": ([HANDLE, ctypes.c_int], ctypes.c_int),
+            "GetWindowRect": ([HANDLE, ctypes.POINTER(RECT)], ctypes.c_int),
+            "SetWindowPos": ([HANDLE, HANDLE] + [ctypes.c_int] * 4 + [ctypes.c_uint], ctypes.c_int),
             "GetDC": ([HANDLE], HANDLE),
             "ReleaseDC": ([HANDLE, HANDLE], ctypes.c_int),
             "SetCursorPos": ([ctypes.c_int, ctypes.c_int], ctypes.c_int),
@@ -175,6 +180,18 @@ class Win32Backend:
             rect = RECT()
             self.user32.GetClientRect(self._hwnd, ctypes.byref(rect))
             return rect.right - rect.left, rect.bottom - rect.top
+
+    def resize(self, width: int, height: int) -> None:
+        """Give the window a client area of this size, out of maximized first. Its place and the focus stay."""
+        with self._lock:
+            self._check()
+            self.user32.ShowWindow(self._hwnd, SW_RESTORE)
+            outer = RECT()
+            self.user32.GetWindowRect(self._hwnd, ctypes.byref(outer))
+            inner_width, inner_height = self.size()
+            self.user32.SetWindowPos(self._hwnd, None, 0, 0, width + outer.right - outer.left - inner_width,
+                                     height + outer.bottom - outer.top - inner_height,
+                                     SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE)
 
     def origin(self) -> tuple[int, int]:
         """Top-left of the client area in screen coordinates."""

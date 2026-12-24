@@ -189,9 +189,11 @@ class SettingsPage(ttk.Frame):
         except ValueError as exc:
             self.show_message(friendly(str(exc)), "Error")
             return False
-        if settings == self.settings and self.config_path.exists() and not self.load_error:
-            self.show_message("")
-            return True
+        if settings == self.settings and self.config_path.exists():
+            # Start saves too: a file that can't be read is only replaced once the user changes a setting here. The
+            # defaults it shows ascend by themselves.
+            self.show_message(self.load_error, "Error")
+            return not self.load_error
         if mtime(self.config_path) != self.saved_mtime and not messagebox.askyesno(NAME, t(
                 "{file} changed outside this window. Replace those changes with the settings shown here?\n\n"
                 "(No: close the window and open it again to see them.)", file=self.config_path.name)):

@@ -5,6 +5,19 @@ needs something from you or drops something (a config that no longer loads, a pl
 adds something new (a feature, a setting, a minigame the bot plays differently), and a **patch** version (2.6.1) only
 fixes what was already there. From v2.6.0 on, every version below has a git tag with its name.
 
+## Unreleased
+
+### New
+- **A setup checklist on the Dashboard.** Until the game is ready, it shows what the bot needs (window size, language, keys and options), what's wrong and how to fix it, before you press Start. The keys were never checked before. A button sets the game's window to 1280×720. For this the bot now reads the game's preferences (only its keys, language and display options); it still never reads the game's memory or saves, and never changes its files.
+
+### Fixed
+- **Start could replace a `config.toml` with a mistake in it.** The window showed the default settings, and pressing Start saved them over your file and played with them, automatic ascending included. Start now shows the mistake and leaves the file alone until you fix it or change a setting.
+- **Claiming quests could keep the character from jumping.** With a Random Box on screen, the bot opened and closed the shop over and over. It now lets the box go first.
+- **Switching windows in the middle of something could cancel it.** The Ascension Tree waited for the next ascension, the minions for up to an hour, and **Buy now** was forgotten. The bot now does it again when you come back.
+- **A long shopping visit could start again at once.** The time between visits counted from the start of the last one, so after a visit cut short by a Random Box the shop opened again with the box still there. It now counts from the end.
+- **Minions could wait many hours to be claimed.** Once the bot knew when one mission ended, it stopped looking every hour for the others. It now always does.
+- **The black box lost the error that stopped the bot.** It keeps the moments around a problem 30 seconds later, and by then it had closed too. It now keeps them before closing.
+
 ## v3.1.2 (2026-12-24)
 
 **Portals, quests and buying lose less time.** Only fixes and speed, nothing to set up.

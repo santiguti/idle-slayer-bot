@@ -21,11 +21,13 @@ from idle_runner import DONATE_URL, NAME, REPO, __version__
 from idle_runner.blackbox import mark
 from idle_runner.config import Settings, load_settings
 from idle_runner.game import open_backend
+from idle_runner.game_prefs import read_prefs
 from idle_runner.log import setup_logging
 from idle_runner.process import self_command
-from idle_runner.state import state_path, update_state
+from idle_runner.state import load_state, state_path, update_state
 from idle_runner.stats import summarize
 from idle_runner.ui.activity import EventTail, Session, apply, describe
+from idle_runner.ui.checklist import Checklist, needs_attention, setup_rows
 from idle_runner.ui.i18n import set_language, t
 from idle_runner.ui.settings_page import SettingsPage
 from idle_runner.ui.theme import ASSETS, PALETTE, apply_theme, panel
@@ -42,17 +44,19 @@ FILTERS = {"Everything": None, "Purchases": {"buy", "quest", "tree"}, "Ascension
            "Minigames": {"minigame", "box"}, "Problems": {"problem"}}
 SETUP = """Before you start, in Idle Slayer:
 •  Windowed, 1280×720, in English or Spanish.
-•  Keys: jump = Up arrow, boost = Right arrow.
+•  Keys: jump = Up arrow, boost = Right arrow, rage = R.
 •  Custom cursor off, portal dialogue off, scientific notation off.
 •  Rounded bulk on, hide locked quest rewards on.
 •  Don't buy the Vertical Magnet.
-At the first Start of each day the bot reads these settings (then presses Cancel) and lists any wrong
-one under Problems. Settings, "Check game settings now" reads them again.
+The Dashboard lists what's missing. At the first Start of each day the bot also reads these options in the
+game's Settings (then presses Cancel) and lists any wrong one under Problems. Settings, "Check game
+settings now" reads them again.
 
 The bot only plays while the game window is in front. Click another window to pause it, click the game to
 resume."""
 SAFETY = """What the bot will never do:
-•  Read or change the game's memory, files or network. It only looks at the window and presses keys.
+•  Read the game's memory, saves or network, or change its files. It looks at the window, presses keys
+    and reads the game's preferences (its keys and display options) to check how it's set up.
 •  Spend jewels. It presses Buy in the tree only when the game shows enough Slayer Points.
 •  Ultra Ascend.
 Tree buying stays off until you turn it on. Ascending is on: at a +20% CpS bonus, at the latest every
@@ -111,7 +115,7 @@ class BotProcess:
 
 
 class GameProbe:
-    """A read-only look at the game window for the dashboard: never sends input."""
+    """A look at the game window for the dashboard: never sends input."""
 
     def __init__(self) -> None:
         self.backend = None
@@ -131,6 +135,14 @@ class GameProbe:
             return "warning", t("Idle Slayer's window is {width}×{height}: set it to 1280×720, windowed",
                                 width=width, height=height)
         return "ok", t("Idle Slayer found, 1280×720")
+
+    def fit(self) -> None:
+        """Ask for a 1280x720 window. Never raises; `status` tells whether it worked."""
+        try:
+            if self.backend is not None:
+                self.backend.resize(1280, 720)
+        except Exception:
+            self.backend = None
 
 
 def open_folder(path: Path) -> None:
@@ -182,6 +194,7 @@ class App:
         self.show("Settings" if self.settings_page.load_error else "Dashboard")
         root.protocol("WM_DELETE_WINDOW", self.close)
         threading.Thread(target=self.check_for_update, daemon=True).start()
+        self.update_setup()
         self.refresh()
         root.after(250, self.poll)
 
@@ -244,8 +257,11 @@ class App:
                   style="Warning.TLabel").pack(side="left")
         ttk.Button(self.restart_bar, text=t("Restart"), command=self.restart).pack(side="left", padx=10)
 
+        # Until the game is set up, the checklist takes the place of this run's numbers while the bot is stopped.
+        self.checklist = Checklist(page, self.fit_window)
+        self.setup_needed = False
         stats = panel(page, t("This run"))
-        stats.outer.pack(fill="x", pady=(18, 14))
+        self.stats_panel = stats.outer
         self.stat_values: dict[str, ttk.Label] = {}
         grid = ttk.Frame(stats, style="Panel.TFrame")
         grid.pack(fill="x", pady=(8, 0))
@@ -258,12 +274,13 @@ class App:
 
         recent = panel(page, t("Latest"))
         recent.outer.pack(fill="both", expand=True)
+        self.recent_panel = recent.outer
         self.recent = tk.Text(recent, height=8, wrap="word", bd=0, highlightthickness=0, padx=0, pady=6,
                               state="disabled", cursor="arrow")
         self.recent.pack(fill="both", expand=True)
 
         note = ttk.Frame(page)
-        note.pack(fill="x", pady=(14, 0))
+        note.pack(side="bottom", fill="x", pady=(14, 0), before=self.recent_panel)  # room for it before the lists
         ttk.Label(note, text=t("Something went wrong?")).pack(side="left")
         self.note = ttk.Entry(note)
         self.note.pack(side="left", fill="x", expand=True, padx=10)
@@ -300,7 +317,7 @@ class App:
         for title, text in ((t("Set up the game"), t(SETUP)), (t("Safety"), t(SAFETY))):
             body = panel(page, title)
             body.outer.pack(fill="x", pady=(0, 14))
-            ttk.Label(body, text=text, style="Panel.TLabel", justify="left", wraplength=720).pack(anchor="w",
+            ttk.Label(body, text=text, style="Panel.TLabel", justify="left", wraplength=675).pack(anchor="w",
                                                                                                pady=(6, 0))
         links = panel(page, t("Links"))
         links.outer.pack(fill="x")
@@ -367,8 +384,20 @@ class App:
         if not self.bot.running() and time.monotonic() - self.last_probe > 2:
             self.last_probe = time.monotonic()
             self.game_status = self.probe.status(self.settings_page.settings.window_name)
+            self.update_setup()
         self.refresh()
         self.root.after(250, self.poll)
+
+    def update_setup(self) -> None:
+        """Look again at how the game is set up."""
+        checked = bool(load_state(state_path(self.config_path)).get("settings_ok_date"))
+        rows = setup_rows(read_prefs(), self.game_status, checked)
+        self.setup_needed = needs_attention(rows, checked)
+        self.checklist.show(rows)
+
+    def fit_window(self) -> None:
+        self.probe.fit()
+        self.last_probe = float("-inf")  # look at it again at the next poll
 
     def refresh(self) -> None:
         running = self.bot.running()
@@ -397,6 +426,12 @@ class App:
         self.game_led.create_rectangle(1, 1, 11, 11, width=0, fill={"ok": "#2FD158", "warning": PALETTE.warning}.get(
             level, PALETTE.danger))
         self.game_label.configure(text=text)
+        shown, hidden = self.stats_panel, self.checklist.outer
+        if self.setup_needed and not running:
+            shown, hidden = hidden, shown
+        if shown.winfo_manager() != "pack":
+            hidden.pack_forget()
+            shown.pack(fill="x", pady=(18, 14), before=self.recent_panel)
         changed = running and self.started_settings not in (None, self.settings_page.settings)
         if changed:
             self.restart_bar.pack(fill="x", pady=(12, 0), after=self.start_button.master)

@@ -106,37 +106,73 @@ SPANISH: dict[str, str] = {
     # The Help page (app.SETUP and app.SAFETY).
     """Before you start, in Idle Slayer:
 •  Windowed, 1280×720, in English or Spanish.
-•  Keys: jump = Up arrow, boost = Right arrow.
+•  Keys: jump = Up arrow, boost = Right arrow, rage = R.
 •  Custom cursor off, portal dialogue off, scientific notation off.
 •  Rounded bulk on, hide locked quest rewards on.
 •  Don't buy the Vertical Magnet.
-At the first Start of each day the bot reads these settings (then presses Cancel) and lists any wrong
-one under Problems. Settings, "Check game settings now" reads them again.
+The Dashboard lists what's missing. At the first Start of each day the bot also reads these options in the
+game's Settings (then presses Cancel) and lists any wrong one under Problems. Settings, "Check game
+settings now" reads them again.
 
 The bot only plays while the game window is in front. Click another window to pause it, click the game to
 resume.""": """Antes de empezar, en Idle Slayer:
 •  En ventana, 1280×720, en español o en inglés.
-•  Teclas: salto = flecha arriba, impulso = flecha derecha.
+•  Teclas: salto = flecha arriba, impulso = flecha derecha, furia = R.
 •  En Ajustes: "Desactivar el cursor personalizado" activado; "Confirmar diálogo al activar el portal" y
     "Usar notación científica" desactivados.
 •  "Compra masiva redondeada" y "Ocultar recompensas de Misiones Bloqueadas" activados.
 •  No compres el Imán Vertical para Cajas Aleatorias.
-En el primer inicio de cada día el bot lee estos ajustes (y después pulsa Cancelar) y muestra en Problemas
-los que estén mal. En Configuración, "Revisar los ajustes del juego ahora" los lee otra vez.
+El Panel muestra lo que falta. En el primer inicio de cada día el bot también lee estas opciones en los
+Ajustes del juego (y después pulsa Cancelar) y muestra en Problemas las que estén mal. En Configuración,
+"Revisar los ajustes del juego ahora" las lee otra vez.
 
-El bot solo juega mientras la ventana del juego está al frente. Haz clic en otra ventana para pausarlo y en el
-juego para seguir.""",
+El bot solo juega mientras la ventana del juego está al frente. Haz clic en otra ventana para pausarlo y
+en el juego para seguir.""",
     """What the bot will never do:
-•  Read or change the game's memory, files or network. It only looks at the window and presses keys.
+•  Read the game's memory, saves or network, or change its files. It looks at the window, presses keys
+    and reads the game's preferences (its keys and display options) to check how it's set up.
 •  Spend jewels. It presses Buy in the tree only when the game shows enough Slayer Points.
 •  Ultra Ascend.
 Tree buying stays off until you turn it on. Ascending is on: at a +20% CpS bonus, at the latest every
 30 minutes (Settings, Ascension).""": """Lo que el bot nunca hace:
-•  Leer o cambiar la memoria, los archivos o la red del juego. Solo mira la ventana y pulsa teclas.
-•  Gastar gemas. En el árbol pulsa Comprar solo cuando el juego muestra que alcanzan los Puntos de Asesino.
+•  Leer la memoria, las partidas guardadas o la red del juego, ni cambiar sus archivos. Mira la ventana y
+    pulsa teclas, y lee las preferencias del juego (sus teclas y opciones de pantalla) para revisar si está listo.
+•  Gastar gemas. En el árbol compra solo cuando el juego muestra que alcanzan los SP.
 •  Ultra Ascender.
 La compra en el árbol está desactivada hasta que la actives. Ascender está activado: con un +20 %
 de bonus de MpS, o cada 30 minutos como máximo (Configuración, Ascensión).""",
+    # --- checklist.py ---
+    "Fix what isn't ✓ in Idle Slayer. A change may show here only after you close the game.":
+        "Corrige en Idle Slayer lo que no tenga ✓. Un cambio puede aparecer aquí solo después de cerrar el juego.",
+    "Don't buy the Vertical Magnet by hand: with it, the bot can't get the floating Random Boxes.":
+        "No compres a mano el Imán Vertical para Cajas Aleatorias: con él, el bot no puede recoger las que pasan "
+        "flotando.",
+    "Window: 1280×720": "Ventana: 1280×720",
+    "In a window, not fullscreen.": "En ventana, no en pantalla completa.",
+    "Set it to 1280×720": "Ajustar a 1280×720",
+    "Language: English or Spanish": "Idioma: español o inglés",
+    "Change it in the game's Settings.": "Cámbialo en los Ajustes del juego.",
+    "Couldn't be read: check it in the game.": "No se pudo leer: revísalo en el juego.",
+    "Check it in the game. The bot looks too, after Start.":
+        "Revísalo en el juego. El bot también lo mira después de Iniciar.",
+    "“{setting}” on": "“{setting}” activado",
+    "“{setting}” off": "“{setting}” desactivado",
+    "Turn it on in the game's Settings.": "Actívalo en los Ajustes del juego.",
+    "Turn it off in the game's Settings.": "Desactívalo en los Ajustes del juego.",
+    "It has no key. Set one of its keys to {key}.": "No tiene tecla. Pon {key} en una de sus teclas.",
+    "Now on {keys}. Set one of its keys to {key}.": "Ahora está en {keys}. Pon {key} en una de sus teclas.",
+    "Jump": "Salto",
+    "Boost": "Impulso",
+    "Rage": "Furia",
+    "Up arrow": "Flecha arriba",
+    "Down arrow": "Flecha abajo",
+    "Left arrow": "Flecha izquierda",
+    "Right arrow": "Flecha derecha",
+    "Space": "Espacio",
+    "Left Shift": "Shift izquierdo",
+    "Right Shift": "Shift derecho",
+    "Left click": "Clic izquierdo",
+    "Right click": "Clic derecho",
     # --- settings_page.py ---
     "The bot checks Idle Slayer's own settings at the first Start of each day.":
         "El bot revisa los ajustes de Idle Slayer en el primer inicio de cada día.",

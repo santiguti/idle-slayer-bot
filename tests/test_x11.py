@@ -54,3 +54,17 @@ def test_ctrl_c_in_the_middle_of_a_request_leaves_a_working_connection(monkeypat
     thread.start()
     thread.join(timeout=5)
     assert sizes == [(10, 10)]
+
+
+def test_resize(monkeypatch) -> None:
+    other = display.Display()
+    # Never mapped: invisible. override_redirect: the resize doesn't wait for the window manager.
+    window = other.screen().root.create_window(0, 0, 10, 10, 0, X.CopyFromParent, override_redirect=True)
+    other.sync()
+    monkeypatch.setattr(X11Backend, "_find_window",
+                        lambda self, name: self._display.create_resource_object("window", window.id))
+    backend = X11Backend("test window")
+
+    backend.resize(1280, 720)
+
+    assert backend.size() == (1280, 720)

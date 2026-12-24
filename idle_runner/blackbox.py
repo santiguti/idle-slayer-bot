@@ -100,23 +100,27 @@ class BlackBox:
         b = self.backend
         parent = os.getppid()
         next_prune = 0.0
-        while os.getppid() == parent:
-            start = b.now_ms()
-            try:
-                self.capture()
-            except WindowGone:  # the game was closed or restarted
-                b.sleep_ms(WINDOW_RETRY_MS)
+        try:
+            while os.getppid() == parent:
+                start = b.now_ms()
                 try:
-                    b.find_window()
+                    self.capture()
+                except WindowGone:  # the game was closed or restarted
+                    b.sleep_ms(WINDOW_RETRY_MS)
+                    try:
+                        b.find_window()
+                    except GameUnavailable:
+                        pass
                 except GameUnavailable:
-                    pass
-            except GameUnavailable:
-                pass  # e.g. minimized
-            self.watch_events(time.time())
-            if start >= next_prune:
-                self.prune()
-                next_prune = start + PRUNE_EVERY_MS
-            b.sleep_ms(1000 / fps - (b.now_ms() - start))
+                    pass  # e.g. minimized
+                self.watch_events(time.time())
+                if start >= next_prune:
+                    self.prune()
+                    next_prune = start + PRUNE_EVERY_MS
+                b.sleep_ms(1000 / fps - (b.now_ms() - start))
+        finally:
+            # The marks still waiting for their KEEP_AFTER_S: the error that stopped the bot is always one of them.
+            self.watch_events(float("inf"))
 
 
 def limit_disk(log_dir: Path, max_mb: int) -> None:

@@ -110,3 +110,21 @@ def test_the_window_under_the_pointer(calls) -> None:
 
     backend.user32._returns["GetAncestor"] = 0x9999  # e.g. a notification over the game
     assert not backend.pointer_over_game()
+
+
+def test_resize_sets_the_client_area_whatever_the_frame(calls, monkeypatch) -> None:
+    backend = Win32Backend("Idle Slayer")
+    monkeypatch.setattr(backend, "size", lambda: (1600, 900))
+
+    def window_rect(hwnd, rect) -> int:  # a frame of 16x39 around the client area
+        rect._obj.right, rect._obj.bottom = 1616, 939
+        return 1
+
+    monkeypatch.setattr(backend.user32, "GetWindowRect", window_rect, raising=False)
+    calls.clear()
+
+    backend.resize(1280, 720)
+
+    assert [name for name, _ in calls] == ["IsWindow", "IsIconic", "ShowWindow", "SetWindowPos"]
+    assert calls[-2][1] == (HWND, 9)  # SW_RESTORE: a maximized window takes no size
+    assert calls[-1][1] == (HWND, None, 0, 0, 1296, 759, 0x0002 | 0x0004 | 0x0010)  # no move, z-order or focus

@@ -11,6 +11,7 @@ from contextlib import contextmanager
 import numpy as np
 from Xlib import X, XK, display, error
 from Xlib.ext import xtest
+from Xlib.protocol import event
 from Xlib.xobject.drawable import Window
 
 from idle_runner.game import GameUnavailable, WindowGone
@@ -81,6 +82,20 @@ class X11Backend:
             except (error.BadWindow, error.BadDrawable) as exc:
                 raise WindowGone(f"the game window is gone ({type(exc).__name__})") from exc
             return geometry.width, geometry.height
+
+    def resize(self, width: int, height: int) -> None:
+        """Ask the window manager for a client area of this size, out of maximized or fullscreen first (it ignores
+        the size of a window in either)."""
+        with self._requests():
+            state = self._display.intern_atom("_NET_WM_STATE")
+            for names in (("_NET_WM_STATE_MAXIMIZED_VERT", "_NET_WM_STATE_MAXIMIZED_HORZ"),
+                          ("_NET_WM_STATE_FULLSCREEN",)):
+                atoms = [self._display.intern_atom(name) for name in names] + [0]
+                message = event.ClientMessage(window=self._window, client_type=state,
+                                              data=(32, [0, atoms[0], atoms[1], 2, 0]))  # 0 = remove, 2 = a pager
+                self._root.send_event(message, event_mask=X.SubstructureRedirectMask | X.SubstructureNotifyMask)
+            self._window.configure(width=width, height=height)
+            self._display.sync()
 
     def origin(self) -> tuple[int, int]:
         """Top-left of the client area in root (screen) coordinates."""

@@ -1150,3 +1150,23 @@ def test_only_the_quest_reward_rows_at_the_top_are_scrolled_past(game, fake) -> 
     paint_list(fake, ["reward", "buy", "reward", "buy"])  # the fake list can't scroll: it stays put
 
     assert first_row_after_quest_rewards(game) == 266  # the row after the first reward, not after the second
+
+
+def test_claim_quests_with_a_glow_but_no_claim_button_claimed_nothing(game, fake, event_names) -> None:
+    # The runner then waits before the next try: with True it opened the shop again at once, over and over.
+    fake.paint(807, 145, 0xFFFFFF)  # the shop is open
+    show_tab(fake, "quests")
+    fake.paint(1000, 690, 0xED8C18)  # the Quests tab glows
+
+    assert Shop(game).claim_quests() is False
+    assert "Quest Claimed" not in event_names()
+
+
+def test_a_claim_button_that_takes_no_click_claimed_nothing(game, fake, event_names) -> None:
+    fake.paint(807, 145, 0xFFFFFF)  # the shop is open
+    show_tab(fake, "quests")
+    fake.paint(1000, 690, 0xED8C18)  # the Quests tab glows
+    fake.paint(1160, 300, 0x11A622)  # stays green whatever the clicks
+
+    assert Shop(game).claim_quests() is False
+    assert "stuck" in event_names()
