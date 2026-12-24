@@ -931,12 +931,16 @@ def test_claim_quests_unfolds_a_folded_section_to_claim_in_it(game, fake, event_
     assert event_names().count("Quest Claimed") == 1
 
 
-def test_a_header_sliding_down_is_clicked_only_once_the_list_stands_still(game, fake) -> None:
-    # 2026-12-18 23:10: Event Quests and Daily Quests folded. Opening Event Quests slid the Daily Quests header down;
-    # it was found at y 292, 484 and 628 on its way and clicked there, on the quest rows under it.
+EVENT_ARROW = (shop_module.FOLD_ARROW_X, 150 + OFFSET[1])
+DAILY_ARROW_AFTER = (shop_module.FOLD_ARROW_X, 528 + OFFSET[1])  # where the slide of sliding_quest_list ends
+
+
+def sliding_quest_list(fake) -> dict:
+    """Event Quests and Daily Quests folded; a click on Event Quests slides the Daily Quests header down. Returns
+    what was opened: "t" is when Event Quests was."""
     paint_quest_list(fake, "event-daily-folded")
     daily = fake.frame[185:244, 800:1280].copy()  # the Daily Quests header, its arrow at client y 206-221
-    event_arrow, final = (shop_module.FOLD_ARROW_X, 150 + OFFSET[1]), 500
+    final = 500
     opened = {}
     real_grab = fake.grab
 
@@ -950,16 +954,69 @@ def test_a_header_sliding_down_is_clicked_only_once_the_list_stands_still(game, 
         return real_grab(x, y, w, h)
 
     def act(action) -> None:
-        if action == client_click(*event_arrow):
+        if action == client_click(*EVENT_ARROW):
             opened["t"] = fake.t
-        elif "t" in opened and action == client_click(shop_module.FOLD_ARROW_X, final + 28 + OFFSET[1]):
+        elif "t" in opened and action == client_click(*DAILY_ARROW_AFTER):
             opened["daily"] = True
     fake.grab = grab
     fake.on_action = act
+    return opened
+
+
+def test_a_header_sliding_down_is_clicked_only_once_the_list_stands_still(game, fake) -> None:
+    # 2026-12-18 23:10: Event Quests and Daily Quests folded. Opening Event Quests slid the Daily Quests header down;
+    # it was found at y 292, 484 and 628 on its way and clicked there, on the quest rows under it.
+    sliding_quest_list(fake)
     Shop(game).unfold_sections()
 
-    arrow_clicks = [c for c in fake.clicks() if c[0] == shop_module.FOLD_ARROW_X]
-    assert arrow_clicks == [event_arrow, (shop_module.FOLD_ARROW_X, final + 28 + OFFSET[1])]
+    assert [c for c in fake.clicks() if c[0] == shop_module.FOLD_ARROW_X] == [EVENT_ARROW, DAILY_ARROW_AFTER]
+
+
+def test_no_section_is_opened_with_a_random_box_on_screen(game, fake) -> None:
+    paint_quest_list(fake, "event-folded")
+    paint_box(fake)
+    with pytest.raises(BoxOnScreen):
+        Shop(game).unfold_sections()
+
+    assert fake.clicks() == []
+
+
+def test_a_random_box_stops_the_wait_for_a_section_to_open(game, fake, event_names) -> None:
+    paint_quest_list(fake, "event-folded")  # it stays folded: the arrow's wait would take 1 s
+    fake.on_action = lambda action: paint_box(fake) if action == client_click(*EVENT_ARROW) else None
+    with pytest.raises(BoxOnScreen):
+        Shop(game).unfold_sections()
+
+    assert fake.t < 200
+    assert "Quest section not unfolded" not in event_names()
+
+
+def test_a_random_box_stops_the_wait_for_the_list_to_stand_still(game, fake, monkeypatch) -> None:
+    opened = sliding_quest_list(fake)
+    boxed_at: list[float] = []
+
+    def sleep(ms: float) -> None:
+        fake.t += ms
+        if not boxed_at and "t" in opened and fake.t >= opened["t"] + 60:  # the header is on its way down
+            paint_box(fake)
+            boxed_at.append(fake.t)
+    monkeypatch.setattr(fake, "sleep_ms", sleep)
+    with pytest.raises(BoxOnScreen):
+        Shop(game).unfold_sections()
+
+    assert fake.t - boxed_at[0] < 150
+    assert [c for c in fake.clicks() if c[0] == shop_module.FOLD_ARROW_X] == [EVENT_ARROW]
+
+
+def test_claim_quests_closes_the_shop_for_a_box_while_a_section_opens(game, fake, event_names) -> None:
+    paint_quest_list(fake, "event-folded")
+    show_quests_to_claim(fake)
+    fake.on_action = lambda action: paint_box(fake) if action == client_click(*EVENT_ARROW) else None
+
+    assert Shop(game).claim_quests() is True  # no holdoff: the reward is still there, claimed after the box
+    assert "Shopping stopped for a Random Box" in event_names()
+    assert "Claim quests: no claim button found" not in event_names()
+    assert fake.clicks()[-1] == (1244, 712)  # closed the shop so the player can jump
 
 
 def test_both_folded_sections_are_found_on_a_recorded_list(game, fake) -> None:

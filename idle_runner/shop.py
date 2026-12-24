@@ -478,17 +478,20 @@ class Shop:
 
     def unfold_sections(self) -> None:
         """Open every folded section of the Quests list, top first (opening one moves the rest down). Not in
-        the original: its claims were in sight on the game versions it was written for."""
+        the original: its claims were in sight on the game versions it was written for. Raises BoxOnScreen when a
+        Random Box shows up, before a click or while a section opens (up to ~2.5 s each)."""
         g = self.game
         for _ in range(4):  # Event, Main, Daily Quests, and one to spare
             folded = folded_sections(g)
             if not folded:
                 return
+            self.stop_for_box()
             y = folded[0]
             event("Quest section unfolded")
             g.click(FOLD_ARROW_X, y)
             settle = g.now() + 1000
             while folded_sections(g)[:1] == [y]:
+                self.stop_for_box()
                 if g.now() > settle:
                     event("Quest section not unfolded")
                     g.save_frame("quest-section-folded")
@@ -501,12 +504,14 @@ class Shop:
                 return
 
     def list_still(self, timeout_ms: float = 1500) -> bool:
-        """Wait until the Quests list's left edge (FOLD_STRIP) is the same twice 100 ms apart."""
+        """Wait until the Quests list's left edge (FOLD_STRIP) is the same twice 100 ms apart. Raises BoxOnScreen
+        when a Random Box shows up meanwhile."""
         g = self.game
         deadline = g.now() + timeout_ms
         before = g.grab(*FOLD_STRIP).copy()
         while g.now() <= deadline:
             g.sleep(100)
+            self.stop_for_box()
             now = g.grab(*FOLD_STRIP).copy()
             if np.array_equal(now, before):
                 return True
