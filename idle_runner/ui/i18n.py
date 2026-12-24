@@ -364,6 +364,7 @@ de bonus de MpS, o cada 30 minutos como máximo (Configuración, Ascensión)."""
     "Chesthunt saver not found": "No se encontró el Guardián de la Cacería de Cofres",
     "Life saver skipped: saver not found": "Guardián salteado: no se encontró",
     "Portal destination not found": "No se encontró el destino del portal",
+    "Portal dialog not closed": "El diálogo del portal no se cerró",
     "Ascending Heights timed out after 4 minutes": "Ascending Heights se cortó a los 4 minutos",
     "Ascend bonus not shown": "No se mostró el bonus de ascensión",
     "Ascend bonus unreadable": "No se pudo leer el bonus de ascensión",
