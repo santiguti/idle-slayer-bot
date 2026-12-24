@@ -22,6 +22,7 @@ PORTAL_COLORS = {
 # destination list (it comes with an Ascension upgrade) Yes spawns the portal to wherever the game picks.
 SPAWN_YES, SPAWN_CANCEL = (518, 582), (676, 582)  # left of their text
 DIALOG_WAIT_MS = 1500
+WALK_MS = 10_000  # the original's wait after a portal: the player walks into it
 
 
 def portal_button(game: Game) -> bool:
@@ -42,11 +43,22 @@ def spawn_dialog(game: Game) -> bool:
     return game.pixel_is(*SPAWN_YES, ASCEND_YES) and game.pixel_is(*SPAWN_CANCEL, CANT_ASCEND_CLOSE)
 
 
-def confirm_spawn(game: Game, wait_ms: float) -> bool:
-    """Click Yes in the "Spawn Portal" dialog if it opens within `wait_ms`; True once it has gone."""
+def list_shown(game: Game, color: int) -> bool:
+    """The destination list is open: its scrollbar's track shows at one end or the other (the thumb covers one at
+    most), or destination `color` does (a list too short to scroll). Live, it opens 250-510 ms after the portal
+    button's click (2026-12-19/20), and none of 4,200 recorded frames without it has that grey at either end."""
+    return (any(game.pixel_is(875, y, SCROLLBAR_GRAY) for y in (250, 536))
+            or game.pixel_search(470, 230, 470, 540, color, variation=10) is not None)
+
+
+def confirm_spawn(game: Game, wait_ms: float, list_color: int | None = None) -> bool:
+    """Click Yes in the "Spawn Portal" dialog if it opens within `wait_ms`; True once it has gone. With `list_color`,
+    the destination list opening instead ends the wait (see list_shown)."""
     deadline = game.now() + wait_ms
     while not spawn_dialog(game):
         if game.now() >= deadline or (portal_button(game) and countdown(game)):
+            return False
+        if list_color is not None and list_shown(game, list_color):
             return False
         game.sleep(50)
     game.click(*SPAWN_YES)
@@ -67,10 +79,11 @@ def take_portal(game: Game, count: int) -> None:
     color = PORTAL_COLORS[count]
     game.click(1180, 150)  # portal button
     game.sleep(300)
-    if confirm_spawn(game, DIALOG_WAIT_MS) or (portal_button(game) and countdown(game)):
+    if confirm_spawn(game, DIALOG_WAIT_MS, list_color=color) or (portal_button(game) and countdown(game)):
         event("CirclePortals", count=count, chosen=False)  # no list: the game picks
-        game.sleep(10_000)
+        game.sleep(WALK_MS)
         return
+    walk_ms = WALK_MS
     game.move(867, 300)  # over the destination list's scrollbar
     game.sleep(200)
     scroll_to_top(game, 875, 250, "portals")
@@ -92,10 +105,12 @@ def take_portal(game: Game, count: int) -> None:
             game.wheel(up=False, notches=1)
             game.wheel(up=False, notches=1)
             game.click(found[0] + 300, found[1])  # the destination's travel button
-            confirm_spawn(game, DIALOG_WAIT_MS)
+            clicked = game.now()
+            if not confirm_spawn(game, DIALOG_WAIT_MS):  # no dialogue: the portal came with the click
+                walk_ms -= game.now() - clicked
             break
         if game.now() > deadline:
             game.stuck("portals", count=count)
             break
     event("CirclePortals", count=count)
-    game.sleep(10_000)
+    game.sleep(walk_ms)
