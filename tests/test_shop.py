@@ -1002,6 +1002,34 @@ def test_a_header_sliding_down_is_clicked_only_once_the_list_stands_still(game, 
     assert [c for c in fake.clicks() if c[0] == shop_module.FOLD_ARROW_X] == [EVENT_ARROW, DAILY_ARROW_AFTER]
 
 
+@pytest.mark.parametrize("opens", [True, False])
+def test_a_folded_section_further_down_is_opened_on_the_way(game, fake, event_names, opens: bool) -> None:
+    # Live 2026-12-24 02:36: with Event Quests open, the folded Daily Quests header was below the visible list, and
+    # only the top of the list was looked at: its rewards were never claimed.
+    show_quests_to_claim(fake)
+    fake.paint(1267, 658, 0xA0A0A0)  # the scrollbar: more list below
+    header = read_png(Path(__file__).parent / "fixtures" / "quest_sections" / "event-daily-folded.png")[65:124]
+    notches: list[tuple] = []
+
+    def act(action: tuple) -> None:
+        if action == ("button", 5, True):
+            notches.append(action)
+            if len(notches) == 2:
+                fake.frame[500:559, 800:1280] = header  # its arrow at client y 521-536
+            elif len(notches) == 6:
+                fake.paint(1267, 655, 0xFFFFFF)  # the end of the list
+        elif action == client_click(*DAILY_ARROW_AFTER) and opens:
+            fake.frame[521:537, 819:832] = (0x2A, 0x12, 0x03)  # open: the arrow points down
+            fake.paint(1160, 580, 0x11A622)
+        elif action == client_click(1160, 580):
+            fake.paint(1160, 580, 0)
+    fake.on_action = act
+
+    assert Shop(game).claim_quests() is opens
+    assert fake.clicks().count(DAILY_ARROW_AFTER) == 1  # one that doesn't open isn't clicked again at every notch
+    assert event_names().count("Quest Claimed") == opens
+
+
 def test_no_section_is_opened_with_a_random_box_on_screen(game, fake) -> None:
     paint_quest_list(fake, "event-folded")
     paint_box(fake)

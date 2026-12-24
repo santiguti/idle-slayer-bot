@@ -447,7 +447,7 @@ class Shop:
         # y = 160, stays put.
         scroll_to_top(g, 1254, 160, "claim_quests", pause_ms=20)
         g.sleep(600)
-        self.unfold_sections()
+        unfolds = self.unfold_sections()
         g.save_frame("claim-quests-start")  # not in the original: shows a claim it can't see (event quests)
         claimed = False
         deadline = g.now() + STUCK_MS
@@ -455,6 +455,10 @@ class Shop:
             self.stop_for_box()
             found = g.pixel_search(1160, 270, 1160, 590, 0x11A622, variation=10)
             if found is None:
+                # A section opened above pushes the folded ones below out of sight (Daily Quests, live 2026-12-24).
+                if unfolds and folded_sections(g) and self.list_still():
+                    unfolds = self.unfold_sections()
+                    continue
                 self.take_extra_dailies()
                 g.move(1267, 270)
                 g.wheel(up=False, notches=1)
@@ -484,15 +488,15 @@ class Shop:
         g.save_frame("claim-quests-end")
         return claimed
 
-    def unfold_sections(self) -> None:
-        """Open every folded section of the Quests list, top first (opening one moves the rest down). Not in
-        the original: its claims were in sight on the game versions it was written for. Raises BoxOnScreen when a
-        Random Box shows up, before a click or while a section opens (up to ~2.5 s each)."""
+    def unfold_sections(self) -> bool:
+        """Open every folded section in sight in the Quests list, top first (opening one moves the rest down); False
+        when one doesn't open. Not in the original: its claims were in sight on the game versions it was written for.
+        Raises BoxOnScreen when a Random Box shows up, before a click or while a section opens (up to ~2.5 s each)."""
         g = self.game
         for _ in range(4):  # Event, Main, Daily Quests, and one to spare
             folded = folded_sections(g)
             if not folded:
-                return
+                return True
             self.stop_for_box()
             y = folded[0]
             event("Quest section unfolded")
@@ -503,13 +507,14 @@ class Shop:
                 if g.now() > settle:
                     event("Quest section not unfolded")
                     g.save_frame("quest-section-folded")
-                    return
+                    return False
                 g.sleep(50)
             # The section slides open: the headers under it move down for a moment. Live (2026-12-18 23:10) the
             # folded Daily Quests header was found three times on its way down, and the clicks on it landed on the
             # quest rows following it: one opened "Under the Mistletoe"'s dialog. So wait for the list to stand still.
             if not self.list_still():
-                return
+                return True
+        return False
 
     def list_still(self, timeout_ms: float = 1500) -> bool:
         """Wait until the Quests list's left edge (FOLD_STRIP) is the same twice 100 ms apart. Raises BoxOnScreen
