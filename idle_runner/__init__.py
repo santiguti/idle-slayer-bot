@@ -2,7 +2,7 @@
 
 The Python package keeps its first name, `idle_runner`; everything users see says NAME (renamed in v3.0.0)."""
 
-__version__ = "3.1.1"
+__version__ = "3.1.2"
 NAME = "Idle Slayer Bot"
 REPO = "santiguti/idle-slayer-bot"
 # Where the window's "Support Idle Slayer Bot" button leads (e.g. a Ko-fi page). Empty: no button.
